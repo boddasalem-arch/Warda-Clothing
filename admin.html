@@ -25,7 +25,7 @@
   <main class="container admin-container">
     <div class="admin-card">
       <h1>Store Admin</h1>
-      <p class="admin-subtitle">Use your product admin token to update the banners or add clothing items (up to 5 photos).</p>
+      <p class="admin-subtitle">Enter your admin token once to upload images to Vercel, update banners, and publish clothing items.</p>
 
       <div class="field-group">
         <label>Admin Token</label>
@@ -42,8 +42,12 @@
         <input type="text" id="pTitle" class="pill-input" placeholder="Primary Title" />
         <input type="text" id="pBtnText" class="pill-input" placeholder="Button Text (e.g. Shop Now)" />
         <input type="text" id="pDesc" class="pill-input" placeholder="Primary Subtitle / Description" />
-        <input type="url" id="pImg" class="pill-input" placeholder="Primary Banner Image URL (https://...)" />
         <input type="text" id="pLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
+      </div>
+      <div class="field-group">
+        <label>Primary Banner Image (Upload file or paste URL)</label>
+        <input type="file" id="pImgFile" accept="image/*" class="pill-input" />
+        <input type="url" id="pImg" class="pill-input" style="margin-top:8px;" placeholder="https://..." />
       </div>
 
       <h3 class="admin-section-title">Secondary Banner (Same Size & Style)</h3>
@@ -51,8 +55,12 @@
         <input type="text" id="sTitle" class="pill-input" placeholder="Secondary Title" />
         <input type="text" id="sBtnText" class="pill-input" placeholder="Button Text (e.g. Explore Edit)" />
         <input type="text" id="sDesc" class="pill-input" placeholder="Secondary Subtitle / Description" />
-        <input type="url" id="sImg" class="pill-input" placeholder="Secondary Banner Image URL (https://...)" />
         <input type="text" id="sLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
+      </div>
+      <div class="field-group">
+        <label>Secondary Banner Image (Upload file or paste URL)</label>
+        <input type="file" id="sImgFile" accept="image/*" class="pill-input" />
+        <input type="url" id="sImg" class="pill-input" style="margin-top:8px;" placeholder="https://..." />
       </div>
 
       <button type="submit" class="primary-pill-btn admin-save-btn">Save Banner Changes</button>
@@ -74,8 +82,14 @@
       </div>
 
       <div class="field-group">
-        <label>Product Images (up to 5 URLs, separated by comma or new line)</label>
-        <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="https://image1.jpg, https://image2.jpg, https://image3.jpg" required></textarea>
+        <label>Upload up to 5 Product Images to Vercel</label>
+        <input type="file" id="prodImgFiles" accept="image/*" multiple class="pill-input" />
+        <p id="uploadProgressMsg" class="status-msg"></p>
+      </div>
+
+      <div class="field-group">
+        <label>Uploaded / Selected Image URLs (max 5, separated by comma or new line)</label>
+        <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="Uploaded Vercel URLs will appear here automatically..." required></textarea>
       </div>
 
       <button type="submit" class="primary-pill-btn admin-save-btn">Publish Product</button>
@@ -89,6 +103,79 @@
     tokenInput.value = sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
     tokenInput.addEventListener('input', () => {
       sessionStorage.setItem(TOKEN_STORAGE_KEY, tokenInput.value.trim());
+    });
+
+    async function uploadSingleFile(file) {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        throw new Error('Please enter your Admin Token first.');
+      }
+
+      const res = await fetch(`/api/upload-image?filename=${encodeURIComponent(file.name)}`, {
+        method: 'POST',
+        headers: {
+          'x-admin-token': token,
+          'Content-Type': file.type || 'application/octet-stream'
+        },
+        body: file
+      });
+
+      const data = await res.json();
+      if (!res.ok || !data.url) {
+        throw new Error(data.error || 'Image upload failed.');
+      }
+      return data.url;
+    }
+
+    document.getElementById('pImgFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById('bannerStatus');
+      try {
+        statusEl.textContent = 'Uploading primary banner image...';
+        document.getElementById('pImg').value = await uploadSingleFile(file);
+        statusEl.textContent = 'Primary banner image uploaded.';
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('sImgFile').addEventListener('change', async (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const statusEl = document.getElementById('bannerStatus');
+      try {
+        statusEl.textContent = 'Uploading secondary banner image...';
+        document.getElementById('sImg').value = await uploadSingleFile(file);
+        statusEl.textContent = 'Secondary banner image uploaded.';
+      } catch (err) {
+        statusEl.textContent = err.message;
+      }
+    });
+
+    document.getElementById('prodImgFiles').addEventListener('change', async (e) => {
+      const files = Array.from(e.target.files || []).slice(0, 5);
+      if (!files.length) return;
+      const progressEl = document.getElementById('uploadProgressMsg');
+      const textareaEl = document.getElementById('prodImages');
+
+      const existing = textareaEl.value
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(Boolean);
+
+      try {
+        const uploadedUrls = [];
+        for (let i = 0; i < files.length; i++) {
+          progressEl.textContent = `Uploading image ${i + 1} of ${files.length}...`;
+          uploadedUrls.push(await uploadSingleFile(files[i]));
+        }
+        const merged = [...existing, ...uploadedUrls].slice(0, 5);
+        textareaEl.value = merged.join('\n');
+        progressEl.textContent = `Uploaded ${uploadedUrls.length} image(s) to Vercel.`;
+      } catch (err) {
+        progressEl.textContent = err.message;
+      }
     });
 
     async function loadInitialData() {
@@ -185,6 +272,7 @@
       if (res.ok) {
         statusEl.textContent = 'Product published!';
         e.target.reset();
+        document.getElementById('uploadProgressMsg').textContent = '';
       } else {
         statusEl.textContent = data.error || 'Failed to publish product.';
       }
