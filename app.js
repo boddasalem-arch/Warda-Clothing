@@ -1,8 +1,24 @@
 // Store WhatsApp number to receive confirmed orders (in international format without +)
 const STORE_WHATSAPP_NUMBER = '201017166917';
 
-// Each product supports up to 5 images in the `images` array
-const PRODUCTS = [
+const DEFAULT_BANNERS = {
+  primary: {
+    title: 'New Season Collection',
+    desc: 'Modern silhouettes crafted from selected fabrics — delivery across Egypt',
+    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80',
+    btnText: 'Shop Now',
+    link: '#productsSection'
+  },
+  secondary: {
+    title: 'Everyday Essentials',
+    desc: 'Clean cuts, soft cotton blends, and effortless fits made for daily wear',
+    image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80',
+    btnText: 'Explore Edit',
+    link: '#productsSection'
+  }
+};
+
+const DEFAULT_PRODUCTS = [
   {
     id: 'wc-1',
     name: 'Heavyweight Oversized Hoodie',
@@ -46,6 +62,8 @@ const PRODUCTS = [
   }
 ];
 
+let banners = { ...DEFAULT_BANNERS };
+let products = [...DEFAULT_PRODUCTS];
 let cart = JSON.parse(localStorage.getItem('wc_cart') || '[]');
 let selectedProduct = null;
 let selectedSize = '';
@@ -61,8 +79,39 @@ function getProductImages(p) {
   return (p.images && p.images.length ? p.images : [p.image]).slice(0, 5);
 }
 
-// Enable swipe / drag right or left on an image container
+function applyBanners() {
+  const p = banners.primary || DEFAULT_BANNERS.primary;
+  const s = banners.secondary || DEFAULT_BANNERS.secondary;
+
+  const pImg = document.getElementById('bannerPrimaryImg');
+  const pTitle = document.getElementById('bannerPrimaryTitle');
+  const pDesc = document.getElementById('bannerPrimaryDesc');
+  const pBtn = document.getElementById('bannerPrimaryBtn');
+
+  if (pImg && p.image) pImg.src = p.image;
+  if (pTitle && p.title) pTitle.textContent = p.title;
+  if (pDesc && p.desc) pDesc.textContent = p.desc;
+  if (pBtn) {
+    if (p.btnText) pBtn.textContent = p.btnText;
+    if (p.link) pBtn.href = p.link;
+  }
+
+  const sImg = document.getElementById('bannerSecondaryImg');
+  const sTitle = document.getElementById('bannerSecondaryTitle');
+  const sDesc = document.getElementById('bannerSecondaryDesc');
+  const sBtn = document.getElementById('bannerSecondaryBtn');
+
+  if (sImg && s.image) sImg.src = s.image;
+  if (sTitle && s.title) sTitle.textContent = s.title;
+  if (sDesc && s.desc) sDesc.textContent = s.desc;
+  if (sBtn) {
+    if (s.btnText) sBtn.textContent = s.btnText;
+    if (s.link) sBtn.href = s.link;
+  }
+}
+
 function attachSwipeHandler(el, getCount, getIndex, onChangeIndex) {
+  if (!el) return;
   let startX = null;
 
   el.addEventListener('pointerdown', (e) => {
@@ -78,7 +127,6 @@ function attachSwipeHandler(el, getCount, getIndex, onChangeIndex) {
     if (total <= 1 || Math.abs(diffX) < 35) return;
 
     const current = getIndex();
-    // Swipe right -> previous image, Swipe left -> next image
     const next = diffX > 0
       ? (current - 1 + total) % total
       : (current + 1) % total;
@@ -86,7 +134,6 @@ function attachSwipeHandler(el, getCount, getIndex, onChangeIndex) {
   });
 }
 
-// Home page rendering
 function renderProducts(list) {
   const grid = document.getElementById('productsGrid');
   if (!grid) return;
@@ -124,7 +171,6 @@ function renderProducts(list) {
   list.forEach(p => {
     const imgs = getProductImages(p);
     const wrap = document.getElementById(`wrap-${p.id}`);
-    if (!wrap) return;
     attachSwipeHandler(
       wrap,
       () => imgs.length,
@@ -140,17 +186,18 @@ function renderProducts(list) {
   });
 }
 
-// Dedicated product page rendering
 function renderProductDetailPage() {
   const root = document.getElementById('productDetailRoot');
   if (!root) return;
 
   const params = new URLSearchParams(location.search);
-  const prod = PRODUCTS.find(p => p.id === params.get('id')) || PRODUCTS[0];
+  const prod = products.find(p => p.id === params.get('id')) || products[0];
   const imgs = getProductImages(prod);
+  const sizes = (prod.sizes && prod.sizes.length) ? prod.sizes : ['S', 'M', 'L', 'XL'];
+  const colors = (prod.colors && prod.colors.length) ? prod.colors : ['Black', 'White'];
   let activeIdx = 0;
-  let chosenSize = prod.sizes[0];
-  let chosenColor = prod.colors[0];
+  let chosenSize = sizes[0];
+  let chosenColor = colors[0];
 
   document.title = `${prod.name} — WARDA Clothing`;
 
@@ -170,7 +217,7 @@ function renderProductDetailPage() {
       <div class="detail-info">
         <h1>${prod.name}</h1>
         <div class="detail-price">${prod.price} EGP</div>
-        <p class="detail-desc">${prod.description}</p>
+        <p class="detail-desc">${prod.description || ''}</p>
 
         <div class="option-group">
           <label>Size:</label>
@@ -202,8 +249,8 @@ function renderProductDetailPage() {
     (nextIdx) => window.setDetailImage(nextIdx)
   );
 
-  renderChoicePills('detailSizes', prod.sizes, chosenSize, val => { chosenSize = val; });
-  renderChoicePills('detailColors', prod.colors, chosenColor, val => { chosenColor = val; });
+  renderChoicePills('detailSizes', sizes, chosenSize, val => { chosenSize = val; });
+  renderChoicePills('detailColors', colors, chosenColor, val => { chosenColor = val; });
 
   document.getElementById('detailAddBtn').onclick = () => {
     cart.push({
@@ -218,22 +265,23 @@ function renderProductDetailPage() {
   };
 }
 
-// Quick modal on home page
 window.openProductModal = function(id) {
   const modal = document.getElementById('productModal');
-  selectedProduct = PRODUCTS.find(p => p.id === id);
+  selectedProduct = products.find(p => p.id === id);
   if (!selectedProduct || !modal) return;
 
   const imgs = getProductImages(selectedProduct);
-  selectedSize = selectedProduct.sizes[0];
-  selectedColor = selectedProduct.colors[0];
+  const sizes = (selectedProduct.sizes && selectedProduct.sizes.length) ? selectedProduct.sizes : ['S', 'M', 'L', 'XL'];
+  const colors = (selectedProduct.colors && selectedProduct.colors.length) ? selectedProduct.colors : ['Black', 'White'];
+  selectedSize = sizes[0];
+  selectedColor = colors[0];
 
   document.getElementById('modalImg').src = imgs[0];
   document.getElementById('modalTitle').textContent = selectedProduct.name;
   document.getElementById('modalPrice').textContent = `${selectedProduct.price} EGP`;
 
-  renderChoicePills('sizeOptions', selectedProduct.sizes, selectedSize, val => { selectedSize = val; });
-  renderChoicePills('colorOptions', selectedProduct.colors, selectedColor, val => { selectedColor = val; });
+  renderChoicePills('sizeOptions', sizes, selectedSize, val => { selectedSize = val; });
+  renderChoicePills('colorOptions', colors, selectedColor, val => { selectedColor = val; });
 
   modal.classList.remove('hidden');
 };
@@ -328,7 +376,7 @@ const searchInput = document.getElementById('searchInput');
 if (searchInput) {
   searchInput.oninput = (e) => {
     const q = e.target.value.trim().toLowerCase();
-    renderProducts(PRODUCTS.filter(p => p.name.toLowerCase().includes(q)));
+    renderProducts(products.filter(p => p.name.toLowerCase().includes(q)));
   };
 }
 
@@ -398,7 +446,28 @@ if (checkoutForm) {
   };
 }
 
-// Initialize page
-renderProducts(PRODUCTS);
+async function syncStoreData() {
+  try {
+    const res = await fetch('/api/store-data');
+    if (!res.ok) return;
+    const data = await res.json();
+    if (data.banners) {
+      banners = {
+        primary: { ...DEFAULT_BANNERS.primary, ...(data.banners.primary || {}) },
+        secondary: { ...DEFAULT_BANNERS.secondary, ...(data.banners.secondary || {}) }
+      };
+      applyBanners();
+    }
+    if (Array.isArray(data.products) && data.products.length > 0) {
+      products = [...data.products, ...DEFAULT_PRODUCTS];
+      renderProducts(products);
+      renderProductDetailPage();
+    }
+  } catch (_) {}
+}
+
+applyBanners();
+renderProducts(products);
 renderProductDetailPage();
 updateCartUI();
+syncStoreData();
