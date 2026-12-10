@@ -1,45 +1,85 @@
-import { put, list } from '@vercel/blob';
+const FILE_PATH = 'store-state.json';
 
-const STORE_BLOB_PATH = 'warda-clothing/store-state.json';
+async function fetchGitHubFile() {
+  const owner = process.env.GITHUB_OWNER;
+  const repo = process.env.GITHUB_REPO;
+  const branch = process.env.GITHUB_BRANCH || 'main';
+  const token = process.env.GITHUB_TOKEN;
 
-async function readStoreState() {
-  const { blobs } = await list({ prefix: STORE_BLOB_PATH, limit: 10 });
-  if (!blobs || blobs.length === 0) {
-    return { banners: null, products: [] };
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${FILE_PATH}?ref=${encodeURIComponent(branch)}&_=${Date.now()}`;
+  const res = await fetch(url, {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'Cache-Control': 'no-store'
+    },
+    cache: 'no-store'
+  });
+
+  if (res.status === 404) {
+    return { sha: null, state: { banners: null, products: [] } };
   }
 
-  blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-  const res = await fetch(`${blobs[0].url}?t=${Date.now()}`, { cache: 'no-store' });
   if (!res.ok) {
-    return { banners: null, products: [] };
+    const errText = await res.text();
+    throw new Error(`GitHub read failed (${res.status}): ${errText}`);
   }
 
-  const data = await res.json();
+  const fileData = await res.json();
+  const decoded = Buffer.from(fileData.content || '', 'base64').toString('utf8');
+  const parsed = decoded ? JSON.parse(decoded) : {};
+
   return {
-    banners: data.banners || null,
-    products: Array.isArray(data.products) ? data.products : []
+    sha: fileData.sha,
+    state: {
+      banners: parsed.banners || null,
+      products: Array.isArray(parsed.products) ? parsed.products : []
+    }
   };
 }
 
-async function writeStoreState(state) {
-  await put(STORE_BLOB_PATH, JSON.stringify(state), {
-    access: 'public',
-    addRandomSuffix: true,
-    contentType: 'application/json'
+async function saveGitHubFile(state, sha) {
+  const owner = process.env.GITHUB_OWNER;
+  const repo = process.env.GITHUB_REPO;
+  const branch = process.env.GITHUB_BRANCH || 'main';
+  const token = process.env.GITHUB_TOKEN;
+
+  const url = `https://api.github.com/repos/${owner}/${repo}/contents/${FILE_PATH}`;
+  const body = {
+    message: 'Update store-state.json from WARDA Clothing admin',
+    content: Buffer.from(JSON.stringify(state, null, 2), 'utf8').toString('base64'),
+    branch
+  };
+
+  if (sha) {
+    body.sha = sha;
+  }
+
+  const res = await fetch(url, {
+    method: 'PUT',
+    headers: {
+      Authorization: `Bearer ${token}`,
+      Accept: 'application/vnd.github+json',
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify(body)
   });
+
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`GitHub write failed (${res.status}): ${errText}`);
+  }
 }
 
 export default async function handler(req, res) {
-  res.setHeader('Cache-Control', 'no-store, max-age=0');
+  res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, max-age=0');
 
   if (req.method === 'GET') {
     try {
-      const state = await readStoreState();
+      const { state } = await fetchGitHubFile();
       return res.status(200).json(state);
     } catch (error) {
-      return res.status(500).json({
-        error: error.message || 'Failed to read store state. Check Blob storage & BLOB_READ_WRITE_TOKEN.'
-      });
+      return res.status(500).json({ error: error.message });
     }
   }
 
@@ -52,11 +92,11 @@ export default async function handler(req, res) {
     }
 
     try {
-      const state = await readStoreState();
+      const { sha, state } = await fetchGitHubFile();
 
       if (action === 'update_banners' && banners) {
         state.banners = banners;
-        await writeStoreState(state);
+        await saveGitHubFile(state, sha);
         return res.status(200).json({ success: true, banners: state.banners });
       }
 
@@ -65,7 +105,7 @@ export default async function handler(req, res) {
           ...product,
           images: (product.images || []).slice(0, 5)
         });
-        await writeStoreState(state);
+        await saveGitHubFile(state, sha);
         return res.status(200).json({ success: true, products: state.products });
       }
 
@@ -83,21 +123,19 @@ export default async function handler(req, res) {
             images: (product.images || []).slice(0, 5)
           };
         }
-        await writeStoreState(state);
+        await saveGitHubFile(state, sha);
         return res.status(200).json({ success: true, products: state.products });
       }
 
       if (action === 'delete_product' && productId) {
         state.products = state.products.filter(p => p.id !== productId);
-        await writeStoreState(state);
+        await saveGitHubFile(state, sha);
         return res.status(200).json({ success: true, products: state.products });
       }
 
       return res.status(400).json({ error: 'Unsupported action' });
     } catch (error) {
-      return res.status(500).json({
-        error: error.message || 'Storage write failed. Make sure Vercel Blob is connected.'
-      });
+      return res.status(500).json({ error: error.message });
     }
   }
 
