@@ -1,26 +1,34 @@
 // Store WhatsApp number to receive confirmed orders (in international format without +)
 const STORE_WHATSAPP_NUMBER = '201017166917';
 
-// Triple-click on logo opens admin.html without preventing normal home navigation on single click
+// Triple-click / triple-tap on logo opens admin.html
 const brandLogoTrigger = document.getElementById('brandLogoTrigger');
 if (brandLogoTrigger) {
   let logoClicks = 0;
   let logoResetTimer = null;
 
   brandLogoTrigger.addEventListener('click', (e) => {
+    e.preventDefault();
     logoClicks += 1;
     clearTimeout(logoResetTimer);
 
     if (logoClicks >= 3) {
-      e.preventDefault();
       logoClicks = 0;
-      window.location.href = 'admin.html';
+      window.location.assign('admin.html');
       return;
     }
 
     logoResetTimer = setTimeout(() => {
-      logoClicks = 0;
-    }, 650);
+      // If user only clicked once and didn't complete 3 clicks, go home cleanly
+      if (logoClicks === 1) {
+        logoClicks = 0;
+        if (!location.pathname.endsWith('/') && !location.pathname.endsWith('index.html')) {
+          window.location.assign('index.html');
+        }
+      } else {
+        logoClicks = 0;
+      }
+    }, 1200);
   });
 }
 
