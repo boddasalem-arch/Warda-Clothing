@@ -25,7 +25,7 @@
   <main class="container admin-container">
     <div class="admin-card">
       <h1>Store Admin</h1>
-      <p class="admin-subtitle">Enter your admin token once to upload images to Vercel, update banners, and publish clothing items.</p>
+      <p class="admin-subtitle">Enter your admin token once to upload images to Vercel, update banners, and add, edit, or delete clothing items.</p>
 
       <div class="field-group">
         <label>Admin Token</label>
@@ -67,10 +67,16 @@
       <p id="bannerStatus" class="status-msg"></p>
     </form>
 
-    <!-- Add New Clothing Product Form (Up to 5 Images) -->
+    <!-- Add or Edit Clothing Product Form (Up to 5 Images) -->
     <form id="productAdminForm" class="admin-card">
-      <h2>Add Clothing Product (Up to 5 Images)</h2>
-      <div class="admin-grid-2">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;">
+        <h2 id="productFormHeading">Add Clothing Product (Up to 5 Images)</h2>
+        <button type="button" id="cancelEditBtn" class="back-link hidden">Cancel Edit</button>
+      </div>
+
+      <input type="hidden" id="editingProductId" value="" />
+
+      <div class="admin-grid-2" style="margin-top:12px;">
         <input type="text" id="prodName" class="pill-input" placeholder="Product Name *" required />
         <input type="number" id="prodPrice" class="pill-input" placeholder="Price (EGP) *" required />
         <input type="text" id="prodSizes" class="pill-input" placeholder="Sizes (e.g. S, M, L, XL)" value="S, M, L, XL" />
@@ -92,9 +98,16 @@
         <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="Uploaded Vercel URLs will appear here automatically..." required></textarea>
       </div>
 
-      <button type="submit" class="primary-pill-btn admin-save-btn">Publish Product</button>
+      <button type="submit" id="productSubmitBtn" class="primary-pill-btn admin-save-btn">Publish Product</button>
       <p id="productStatus" class="status-msg"></p>
     </form>
+
+    <!-- Existing Products List (Edit / Delete) -->
+    <div class="admin-card">
+      <h2>Manage Existing Products</h2>
+      <p class="admin-subtitle">Edit details or remove any published item from the storefront.</p>
+      <div id="adminProductsList" style="display:flex;flex-direction:column;gap:12px;"></div>
+    </div>
   </main>
 
   <script>
@@ -105,11 +118,11 @@
       sessionStorage.setItem(TOKEN_STORAGE_KEY, tokenInput.value.trim());
     });
 
+    let currentProducts = [];
+
     async function uploadSingleFile(file) {
       const token = tokenInput.value.trim();
-      if (!token) {
-        throw new Error('Please enter your Admin Token first.');
-      }
+      if (!token) throw new Error('Please enter your Admin Token first.');
 
       const res = await fetch(`/api/upload-image?filename=${encodeURIComponent(file.name)}`, {
         method: 'POST',
@@ -121,9 +134,7 @@
       });
 
       const data = await res.json();
-      if (!res.ok || !data.url) {
-        throw new Error(data.error || 'Image upload failed.');
-      }
+      if (!res.ok || !data.url) throw new Error(data.error || 'Image upload failed.');
       return data.url;
     }
 
@@ -178,9 +189,88 @@
       }
     });
 
+    function renderAdminProductsList() {
+      const listEl = document.getElementById('adminProductsList');
+      if (!currentProducts.length) {
+        listEl.innerHTML = '<p style="color:#6e6e73;font-size:13px;">No custom products saved yet.</p>';
+        return;
+      }
+
+      listEl.innerHTML = currentProducts.map(p => {
+        const thumb = (p.images && p.images[0]) || p.image || '';
+        return `
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px;border:1px solid #e5e5ea;border-radius:14px;">
+            <div style="display:flex;align-items:center;gap:12px;">
+              ${thumb ? `<img src="${thumb}" alt="" style="width:52px;height:64px;object-fit:cover;border-radius:8px;" />` : ''}
+              <div>
+                <strong>${p.name}</strong>
+                <div style="font-size:13px;color:#6e6e73;">${p.price} EGP • ${(p.images || []).length} photo(s)</div>
+              </div>
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="back-link" onclick="startEditProduct('${p.id}')">Edit</button>
+              <button type="button" class="back-link" style="color:#c00;border-color:#f3c6c6;" onclick="deleteProduct('${p.id}')">Delete</button>
+            </div>
+          </div>
+        `;
+      }).join('');
+    }
+
+    window.startEditProduct = function(id) {
+      const p = currentProducts.find(item => item.id === id);
+      if (!p) return;
+      document.getElementById('editingProductId').value = p.id;
+      document.getElementById('productFormHeading').textContent = `Edit Product: ${p.name}`;
+      document.getElementById('productSubmitBtn').textContent = 'Save Product Changes';
+      document.getElementById('cancelEditBtn').classList.remove('hidden');
+
+      document.getElementById('prodName').value = p.name || '';
+      document.getElementById('prodPrice').value = p.price || '';
+      document.getElementById('prodSizes').value = (p.sizes || []).join(', ');
+      document.getElementById('prodColors').value = (p.colors || []).join(', ');
+      document.getElementById('prodDesc').value = p.description || '';
+      document.getElementById('prodImages').value = (p.images || []).join('\n');
+      document.getElementById('productAdminForm').scrollIntoView({ behavior: 'smooth' });
+    };
+
+    function resetProductFormMode() {
+      document.getElementById('editingProductId').value = '';
+      document.getElementById('productFormHeading').textContent = 'Add Clothing Product (Up to 5 Images)';
+      document.getElementById('productSubmitBtn').textContent = 'Publish Product';
+      document.getElementById('cancelEditBtn').classList.add('hidden');
+      document.getElementById('productAdminForm').reset();
+      document.getElementById('prodSizes').value = 'S, M, L, XL';
+      document.getElementById('prodColors').value = 'Black, White';
+      document.getElementById('uploadProgressMsg').textContent = '';
+    }
+
+    document.getElementById('cancelEditBtn').onclick = resetProductFormMode;
+
+    window.deleteProduct = async function(id) {
+      const token = tokenInput.value.trim();
+      if (!token) {
+        alert('Please enter your Admin Token at the top first.');
+        return;
+      }
+      if (!confirm('Delete this product permanently?')) return;
+
+      const res = await fetch('/api/store-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, action: 'delete_product', productId: id })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        currentProducts = data.products || [];
+        renderAdminProductsList();
+      } else {
+        alert(data.error || 'Failed to delete product.');
+      }
+    };
+
     async function loadInitialData() {
       try {
-        const res = await fetch('/api/store-data');
+        const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
         const data = await res.json();
         const b = data.banners || {};
@@ -198,6 +288,8 @@
           document.getElementById('sBtnText').value = b.secondary.btnText || '';
           document.getElementById('sLink').value = b.secondary.link || '#productsSection';
         }
+        currentProducts = Array.isArray(data.products) ? data.products : [];
+        renderAdminProductsList();
       } catch (_) {}
     }
 
@@ -234,7 +326,7 @@
         body: JSON.stringify({ token, action: 'update_banners', banners })
       });
       const data = await res.json();
-      statusEl.textContent = res.ok ? 'Banner updated successfully!' : (data.error || 'Failed to save.');
+      statusEl.textContent = res.ok ? 'Banner updated and saved!' : (data.error || 'Failed to save.');
     };
 
     document.getElementById('productAdminForm').onsubmit = async (e) => {
@@ -252,8 +344,9 @@
         .filter(Boolean)
         .slice(0, 5);
 
+      const editingId = document.getElementById('editingProductId').value;
       const product = {
-        id: 'wc-' + Date.now(),
+        id: editingId || ('wc-' + Date.now()),
         name: document.getElementById('prodName').value.trim(),
         price: Number(document.getElementById('prodPrice').value),
         description: document.getElementById('prodDesc').value.trim() || 'Selected cotton garment from WARDA Clothing.',
@@ -262,19 +355,24 @@
         colors: document.getElementById('prodColors').value.split(',').map(s => s.trim()).filter(Boolean)
       };
 
-      statusEl.textContent = 'Publishing...';
+      statusEl.textContent = editingId ? 'Updating...' : 'Publishing...';
       const res = await fetch('/api/store-data', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, action: 'add_product', product })
+        body: JSON.stringify({
+          token,
+          action: editingId ? 'update_product' : 'add_product',
+          product
+        })
       });
       const data = await res.json();
       if (res.ok) {
-        statusEl.textContent = 'Product published!';
-        e.target.reset();
-        document.getElementById('uploadProgressMsg').textContent = '';
+        currentProducts = data.products || [];
+        renderAdminProductsList();
+        statusEl.textContent = editingId ? 'Product updated!' : 'Product published!';
+        resetProductFormMode();
       } else {
-        statusEl.textContent = data.error || 'Failed to publish product.';
+        statusEl.textContent = data.error || 'Failed to save product.';
       }
     };
 
