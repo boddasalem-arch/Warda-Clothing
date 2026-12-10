@@ -19,7 +19,6 @@ if (brandLogoTrigger) {
     }
 
     logoResetTimer = setTimeout(() => {
-      // If user only clicked once and didn't complete 3 clicks, go home cleanly
       if (logoClicks === 1) {
         logoClicks = 0;
         if (!location.pathname.endsWith('/') && !location.pathname.endsWith('index.html')) {
@@ -479,7 +478,7 @@ if (checkoutForm) {
 
 async function syncStoreData() {
   try {
-    const res = await fetch('/api/store-data');
+    const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
     if (!res.ok) return;
     const data = await res.json();
     if (data.banners) {
