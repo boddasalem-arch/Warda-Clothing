@@ -1,26 +1,26 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="en" dir="ltr">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>WARDA Clothing</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@400;600;700&family=Cormorant+Garamond:wght@600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
 
-  <!-- الهيدر والشعار -->
+  <!-- Header & Logo -->
   <header class="navbar">
     <div class="nav-container">
-      <a href="#" class="brand-logo" aria-label="WARDA Clothing">
+      <a href="index.html" class="brand-logo" aria-label="WARDA Clothing">
         <span class="brand-main">WARDA</span>
         <span class="brand-sub">CLOTHING</span>
       </a>
 
       <div class="nav-actions">
-        <input type="text" id="searchInput" class="pill-input search-input" placeholder="ابحث عن قطعة..." />
-        <button id="openCartBtn" class="cart-icon-btn" aria-label="سلة المشتريات">
+        <input type="text" id="searchInput" class="pill-input search-input" placeholder="Search pieces..." />
+        <button id="openCartBtn" class="cart-icon-btn" aria-label="Shopping Bag">
           <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
             <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
             <line x1="3" y1="6" x2="21" y2="6"></line>
@@ -32,18 +32,24 @@
     </div>
   </header>
 
-  <!-- بانر تعريفي بسيط -->
+  <!-- First Banner -->
   <section class="hero">
-    <h1>تشكيلة الموسم الجديد</h1>
-    <p>تصميمات عصرية بخامات مختارة بعناية — توصيل لجميع المحافظات</p>
+    <h1>New Season Collection</h1>
+    <p>Modern silhouettes crafted from selected fabrics — delivery across Egypt</p>
   </section>
 
-  <!-- شبكة المنتجات -->
+  <!-- Products Grid -->
   <main class="container">
     <div id="productsGrid" class="products-grid"></div>
   </main>
 
-  <!-- نافذة اختيار المقاس واللون عند الضغط على المنتج أو أيقونة الحقيبة -->
+  <!-- Second Banner (Identical Size & Style) -->
+  <section class="hero hero-secondary">
+    <h2>Everyday Essentials</h2>
+    <p>Clean cuts, soft cotton blends, and effortless fits made for daily wear</p>
+  </section>
+
+  <!-- Quick Size/Color Modal (when clicking bag icon) -->
   <div id="productModal" class="modal hidden">
     <div class="modal-card">
       <button id="closeModalBtn" class="close-btn">&times;</button>
@@ -53,25 +59,25 @@
         <p id="modalPrice" class="modal-price"></p>
 
         <div class="option-group">
-          <label>المقاس:</label>
+          <label>Size:</label>
           <div id="sizeOptions" class="pills-row"></div>
         </div>
 
         <div class="option-group">
-          <label>اللون:</label>
+          <label>Color:</label>
           <div id="colorOptions" class="pills-row"></div>
         </div>
 
-        <button id="confirmAddBtn" class="primary-pill-btn">إضافة إلى الحقيبة</button>
+        <button id="confirmAddBtn" class="primary-pill-btn">Add to Bag</button>
       </div>
     </div>
   </div>
 
-  <!-- السلة الجانبية + إتمام الطلب -->
+  <!-- Cart Drawer + Checkout -->
   <div id="cartDrawer" class="drawer hidden">
     <div class="drawer-content">
       <div class="drawer-header">
-        <h3>حقيبة التسوق</h3>
+        <h3>Shopping Bag</h3>
         <button id="closeCartBtn" class="close-btn">&times;</button>
       </div>
 
@@ -79,35 +85,35 @@
 
       <div id="checkoutSection" class="checkout-box hidden">
         <div class="total-row">
-          <span>الإجمالي:</span>
+          <span>Total:</span>
           <strong id="cartTotal">0 EGP</strong>
         </div>
 
         <form id="checkoutForm" class="checkout-form">
-          <input type="tel" id="custPhone" class="pill-input" placeholder="رقم الهاتف (واتساب) *" required />
-          <input type="text" id="custName" class="pill-input" placeholder="الاسم بالكامل *" required />
-          <input type="text" id="custCity" class="pill-input" placeholder="المحافظة / المنطقة *" required />
-          <input type="text" id="custAddress" class="pill-input" placeholder="العنوان بالتفصيل *" required />
+          <input type="tel" id="custPhone" class="pill-input" placeholder="Phone Number (WhatsApp) *" required />
+          <input type="text" id="custName" class="pill-input" placeholder="Full Name *" required />
+          <input type="text" id="custCity" class="pill-input" placeholder="City / Governorate *" required />
+          <input type="text" id="custAddress" class="pill-input" placeholder="Full Address *" required />
 
           <div class="payment-methods">
             <label class="radio-pill">
               <input type="radio" name="payment" value="COD" checked />
-              <span>الدفع عند الاستلام (COD)</span>
+              <span>Cash on Delivery (COD)</span>
             </label>
             <label class="radio-pill">
               <input type="radio" name="payment" value="PAYMOB" />
-              <span>بطاقة بنكية / محفظة (Paymob)</span>
+              <span>Card / Mobile Wallet (Paymob)</span>
             </label>
           </div>
 
-          <button type="submit" class="primary-pill-btn buy-now-btn">تأكيد الطلب الآن</button>
+          <button type="submit" class="primary-pill-btn buy-now-btn">Confirm Order</button>
         </form>
       </div>
     </div>
   </div>
 
   <footer class="footer">
-    <p>© 2026 WARDA Clothing — جميع الحقوق محفوظة</p>
+    <p>© 2026 WARDA Clothing — All rights reserved.</p>
   </footer>
 
   <script src="app.js"></script>
