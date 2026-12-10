@@ -478,17 +478,28 @@ if (checkoutForm) {
 
 async function syncStoreData() {
   try {
-    const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
+    const res = await fetch(`/api/store-data?nocache=${Date.now()}`, {
+      cache: 'no-store',
+      headers: { 'Pragma': 'no-cache' }
+    });
     if (!res.ok) return;
     const data = await res.json();
-    if (data.banners) {
+
+    if (data && data.banners) {
       banners = {
-        primary: { ...DEFAULT_BANNERS.primary, ...(data.banners.primary || {}) },
-        secondary: { ...DEFAULT_BANNERS.secondary, ...(data.banners.secondary || {}) }
+        primary: {
+          ...DEFAULT_BANNERS.primary,
+          ...(data.banners.primary || {})
+        },
+        secondary: {
+          ...DEFAULT_BANNERS.secondary,
+          ...(data.banners.secondary || {})
+        }
       };
       applyBanners();
     }
-    if (Array.isArray(data.products) && data.products.length > 0) {
+
+    if (data && Array.isArray(data.products) && data.products.length > 0) {
       products = [...data.products, ...DEFAULT_PRODUCTS];
       renderProducts(products);
       renderProductDetailPage();
