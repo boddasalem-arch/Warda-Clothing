@@ -25,7 +25,7 @@
   <main class="container admin-container">
     <div class="admin-card">
       <h1>Store Admin</h1>
-      <p class="admin-subtitle">Enter your admin token once to upload images to Vercel, update banners, and add, edit, or delete clothing items.</p>
+      <p class="admin-subtitle">Enter your admin token once to upload images directly from your device, update banners, and add, edit, or delete clothing items.</p>
 
       <div class="field-group">
         <label>Admin Token</label>
@@ -45,9 +45,12 @@
         <input type="text" id="pLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
       </div>
       <div class="field-group">
-        <label>Primary Banner Image (Upload file or paste URL)</label>
-        <input type="file" id="pImgFile" accept="image/*" class="pill-input" />
-        <input type="url" id="pImg" class="pill-input" style="margin-top:8px;" placeholder="https://..." />
+        <label>Primary Banner Image (Choose File from Device)</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="pImgFile" accept="image/*" class="pill-input" style="flex:1;" />
+          <button type="button" id="uploadPrimaryBtn" class="back-link">Upload Primary Image</button>
+        </div>
+        <input type="url" id="pImg" class="pill-input" style="margin-top:8px;" placeholder="Uploaded image URL appears here automatically..." />
       </div>
 
       <h3 class="admin-section-title">Secondary Banner (Same Size & Style)</h3>
@@ -58,9 +61,12 @@
         <input type="text" id="sLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
       </div>
       <div class="field-group">
-        <label>Secondary Banner Image (Upload file or paste URL)</label>
-        <input type="file" id="sImgFile" accept="image/*" class="pill-input" />
-        <input type="url" id="sImg" class="pill-input" style="margin-top:8px;" placeholder="https://..." />
+        <label>Secondary Banner Image (Choose File from Device)</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="sImgFile" accept="image/*" class="pill-input" style="flex:1;" />
+          <button type="button" id="uploadSecondaryBtn" class="back-link">Upload Secondary Image</button>
+        </div>
+        <input type="url" id="sImg" class="pill-input" style="margin-top:8px;" placeholder="Uploaded image URL appears here automatically..." />
       </div>
 
       <button type="submit" class="primary-pill-btn admin-save-btn">Save Banner Changes</button>
@@ -88,14 +94,17 @@
       </div>
 
       <div class="field-group">
-        <label>Upload up to 5 Product Images to Vercel</label>
-        <input type="file" id="prodImgFiles" accept="image/*" multiple class="pill-input" />
+        <label>Upload up to 5 Product Images from Device</label>
+        <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+          <input type="file" id="prodImgFiles" accept="image/*" multiple class="pill-input" style="flex:1;" />
+          <button type="button" id="uploadProductImgsBtn" class="back-link">Upload Selected Files</button>
+        </div>
         <p id="uploadProgressMsg" class="status-msg"></p>
       </div>
 
       <div class="field-group">
-        <label>Uploaded / Selected Image URLs (max 5, separated by comma or new line)</label>
-        <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="Uploaded Vercel URLs will appear here automatically..." required></textarea>
+        <label>Uploaded Image URLs (max 5, separated by comma or new line)</label>
+        <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="Uploaded image URLs will appear here automatically..." required></textarea>
       </div>
 
       <button type="submit" id="productSubmitBtn" class="primary-pill-btn admin-save-btn">Publish Product</button>
@@ -120,6 +129,15 @@
 
     let currentProducts = [];
 
+    async function parseJsonSafe(res) {
+      const text = await res.text();
+      try {
+        return JSON.parse(text);
+      } catch {
+        return { error: text || `HTTP ${res.status}` };
+      }
+    }
+
     async function uploadSingleFile(file) {
       const token = tokenInput.value.trim();
       if (!token) throw new Error('Please enter your Admin Token first.');
@@ -133,42 +151,52 @@
         body: file
       });
 
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (!res.ok || !data.url) throw new Error(data.error || 'Image upload failed.');
       return data.url;
     }
 
-    document.getElementById('pImgFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    async function handlePrimaryUpload() {
+      const file = document.getElementById('pImgFile').files?.[0];
       const statusEl = document.getElementById('bannerStatus');
+      if (!file) {
+        statusEl.textContent = 'Please choose a primary banner image file first.';
+        return;
+      }
       try {
         statusEl.textContent = 'Uploading primary banner image...';
         document.getElementById('pImg').value = await uploadSingleFile(file);
-        statusEl.textContent = 'Primary banner image uploaded.';
+        statusEl.textContent = 'Primary banner image uploaded! Now click Save Banner Changes.';
       } catch (err) {
         statusEl.textContent = err.message;
       }
-    });
+    }
 
-    document.getElementById('sImgFile').addEventListener('change', async (e) => {
-      const file = e.target.files?.[0];
-      if (!file) return;
+    async function handleSecondaryUpload() {
+      const file = document.getElementById('sImgFile').files?.[0];
       const statusEl = document.getElementById('bannerStatus');
+      if (!file) {
+        statusEl.textContent = 'Please choose a secondary banner image file first.';
+        return;
+      }
       try {
         statusEl.textContent = 'Uploading secondary banner image...';
         document.getElementById('sImg').value = await uploadSingleFile(file);
-        statusEl.textContent = 'Secondary banner image uploaded.';
+        statusEl.textContent = 'Secondary banner image uploaded! Now click Save Banner Changes.';
       } catch (err) {
         statusEl.textContent = err.message;
       }
-    });
+    }
 
-    document.getElementById('prodImgFiles').addEventListener('change', async (e) => {
-      const files = Array.from(e.target.files || []).slice(0, 5);
-      if (!files.length) return;
+    async function handleProductFilesUpload() {
+      const files = Array.from(document.getElementById('prodImgFiles').files || []).slice(0, 5);
       const progressEl = document.getElementById('uploadProgressMsg');
       const textareaEl = document.getElementById('prodImages');
+
+      if (!files.length) {
+        progressEl.textContent = 'Please choose at least one product image file first.';
+        return;
+      }
 
       const existing = textareaEl.value
         .split(/[\n,]+/)
@@ -183,11 +211,20 @@
         }
         const merged = [...existing, ...uploadedUrls].slice(0, 5);
         textareaEl.value = merged.join('\n');
-        progressEl.textContent = `Uploaded ${uploadedUrls.length} image(s) to Vercel.`;
+        progressEl.textContent = `Uploaded ${uploadedUrls.length} image(s) successfully! Now click Publish Product.`;
       } catch (err) {
         progressEl.textContent = err.message;
       }
-    });
+    }
+
+    document.getElementById('pImgFile').addEventListener('change', handlePrimaryUpload);
+    document.getElementById('uploadPrimaryBtn').addEventListener('click', handlePrimaryUpload);
+
+    document.getElementById('sImgFile').addEventListener('change', handleSecondaryUpload);
+    document.getElementById('uploadSecondaryBtn').addEventListener('click', handleSecondaryUpload);
+
+    document.getElementById('prodImgFiles').addEventListener('change', handleProductFilesUpload);
+    document.getElementById('uploadProductImgsBtn').addEventListener('click', handleProductFilesUpload);
 
     function renderAdminProductsList() {
       const listEl = document.getElementById('adminProductsList');
@@ -259,7 +296,7 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ token, action: 'delete_product', productId: id })
       });
-      const data = await res.json();
+      const data = await parseJsonSafe(res);
       if (res.ok) {
         currentProducts = data.products || [];
         renderAdminProductsList();
@@ -272,7 +309,7 @@
       try {
         const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
         if (!res.ok) return;
-        const data = await res.json();
+        const data = await parseJsonSafe(res);
         const b = data.banners || {};
         if (b.primary) {
           document.getElementById('pTitle').value = b.primary.title || '';
@@ -320,13 +357,17 @@
       };
 
       statusEl.textContent = 'Saving...';
-      const res = await fetch('/api/store-data', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token, action: 'update_banners', banners })
-      });
-      const data = await res.json();
-      statusEl.textContent = res.ok ? 'Banner updated and saved!' : (data.error || 'Failed to save.');
+      try {
+        const res = await fetch('/api/store-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ token, action: 'update_banners', banners })
+        });
+        const data = await parseJsonSafe(res);
+        statusEl.textContent = res.ok ? 'Banner updated and saved!' : (data.error || 'Failed to save.');
+      } catch (err) {
+        statusEl.textContent = err.message || 'Failed to save.';
+      }
     };
 
     document.getElementById('productAdminForm').onsubmit = async (e) => {
@@ -356,23 +397,27 @@
       };
 
       statusEl.textContent = editingId ? 'Updating...' : 'Publishing...';
-      const res = await fetch('/api/store-data', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          token,
-          action: editingId ? 'update_product' : 'add_product',
-          product
-        })
-      });
-      const data = await res.json();
-      if (res.ok) {
-        currentProducts = data.products || [];
-        renderAdminProductsList();
-        statusEl.textContent = editingId ? 'Product updated!' : 'Product published!';
-        resetProductFormMode();
-      } else {
-        statusEl.textContent = data.error || 'Failed to save product.';
+      try {
+        const res = await fetch('/api/store-data', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            token,
+            action: editingId ? 'update_product' : 'add_product',
+            product
+          })
+        });
+        const data = await parseJsonSafe(res);
+        if (res.ok) {
+          currentProducts = data.products || [];
+          renderAdminProductsList();
+          statusEl.textContent = editingId ? 'Product updated!' : 'Product published!';
+          resetProductFormMode();
+        } else {
+          statusEl.textContent = data.error || 'Failed to save product.';
+        }
+      } catch (err) {
+        statusEl.textContent = err.message || 'Failed to save product.';
       }
     };
 
