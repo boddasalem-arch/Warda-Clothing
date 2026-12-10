@@ -1,6 +1,29 @@
 // Store WhatsApp number to receive confirmed orders (in international format without +)
 const STORE_WHATSAPP_NUMBER = '201017166917';
 
+// Triple-click on logo opens admin.html without preventing normal home navigation on single click
+const brandLogoTrigger = document.getElementById('brandLogoTrigger');
+if (brandLogoTrigger) {
+  let logoClicks = 0;
+  let logoResetTimer = null;
+
+  brandLogoTrigger.addEventListener('click', (e) => {
+    logoClicks += 1;
+    clearTimeout(logoResetTimer);
+
+    if (logoClicks >= 3) {
+      e.preventDefault();
+      logoClicks = 0;
+      window.location.href = 'admin.html';
+      return;
+    }
+
+    logoResetTimer = setTimeout(() => {
+      logoClicks = 0;
+    }, 650);
+  });
+}
+
 const DEFAULT_BANNERS = {
   primary: {
     title: 'New Season Collection',
