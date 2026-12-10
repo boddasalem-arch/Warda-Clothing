@@ -3,30 +3,28 @@ import { put, list } from '@vercel/blob';
 const STORE_BLOB_PATH = 'warda-clothing/store-state.json';
 
 async function readStoreState() {
-  try {
-    const { blobs } = await list({ prefix: STORE_BLOB_PATH, limit: 5 });
-    if (!blobs || blobs.length === 0) {
-      return { banners: null, products: [] };
-    }
-    // Sort by newest upload
-    blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
-    const res = await fetch(`${blobs[0].url}?t=${Date.now()}`, { cache: 'no-store' });
-    if (!res.ok) return { banners: null, products: [] };
-    const data = await res.json();
-    return {
-      banners: data.banners || null,
-      products: Array.isArray(data.products) ? data.products : []
-    };
-  } catch {
+  const { blobs } = await list({ prefix: STORE_BLOB_PATH, limit: 10 });
+  if (!blobs || blobs.length === 0) {
     return { banners: null, products: [] };
   }
+
+  blobs.sort((a, b) => new Date(b.uploadedAt) - new Date(a.uploadedAt));
+  const res = await fetch(`${blobs[0].url}?t=${Date.now()}`, { cache: 'no-store' });
+  if (!res.ok) {
+    return { banners: null, products: [] };
+  }
+
+  const data = await res.json();
+  return {
+    banners: data.banners || null,
+    products: Array.isArray(data.products) ? data.products : []
+  };
 }
 
 async function writeStoreState(state) {
   await put(STORE_BLOB_PATH, JSON.stringify(state), {
     access: 'public',
-    addRandomSuffix: false,
-    allowOverwrite: true,
+    addRandomSuffix: true,
     contentType: 'application/json'
   });
 }
@@ -35,8 +33,14 @@ export default async function handler(req, res) {
   res.setHeader('Cache-Control', 'no-store, max-age=0');
 
   if (req.method === 'GET') {
-    const state = await readStoreState();
-    return res.status(200).json(state);
+    try {
+      const state = await readStoreState();
+      return res.status(200).json(state);
+    } catch (error) {
+      return res.status(500).json({
+        error: error.message || 'Failed to read store state. Check Blob storage & BLOB_READ_WRITE_TOKEN.'
+      });
+    }
   }
 
   if (req.method === 'POST') {
@@ -91,7 +95,9 @@ export default async function handler(req, res) {
 
       return res.status(400).json({ error: 'Unsupported action' });
     } catch (error) {
-      return res.status(500).json({ error: error.message || 'Storage error' });
+      return res.status(500).json({
+        error: error.message || 'Storage write failed. Make sure Vercel Blob is connected.'
+      });
     }
   }
 
