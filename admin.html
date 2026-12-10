@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel — WARDA Clothing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="index.html" class="brand-logo" aria-label="WARDA Clothing">
+        <span class="brand-main">WARDA</span>
+        <span class="brand-sub">CLOTHING</span>
+      </a>
+      <div class="nav-actions">
+        <a href="index.html" class="back-link">View Storefront</a>
+      </div>
+    </div>
+  </header>
+
+  <main class="container admin-container">
+    <div class="admin-card">
+      <h1>Store Admin</h1>
+      <p class="admin-subtitle">Use your product admin token to update the banners or add clothing items (up to 5 photos).</p>
+
+      <div class="field-group">
+        <label>Admin Token</label>
+        <input type="password" id="adminTokenInput" class="pill-input" placeholder="Enter your admin token..." />
+      </div>
+    </div>
+
+    <!-- Banner Settings Form -->
+    <form id="bannerAdminForm" class="admin-card">
+      <h2>Banner Settings (Primary & Secondary)</h2>
+
+      <h3 class="admin-section-title">Primary Banner</h3>
+      <div class="admin-grid-2">
+        <input type="text" id="pTitle" class="pill-input" placeholder="Primary Title" />
+        <input type="text" id="pBtnText" class="pill-input" placeholder="Button Text (e.g. Shop Now)" />
+        <input type="text" id="pDesc" class="pill-input" placeholder="Primary Subtitle / Description" />
+        <input type="url" id="pImg" class="pill-input" placeholder="Primary Banner Image URL (https://...)" />
+        <input type="text" id="pLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
+      </div>
+
+      <h3 class="admin-section-title">Secondary Banner (Same Size & Style)</h3>
+      <div class="admin-grid-2">
+        <input type="text" id="sTitle" class="pill-input" placeholder="Secondary Title" />
+        <input type="text" id="sBtnText" class="pill-input" placeholder="Button Text (e.g. Explore Edit)" />
+        <input type="text" id="sDesc" class="pill-input" placeholder="Secondary Subtitle / Description" />
+        <input type="url" id="sImg" class="pill-input" placeholder="Secondary Banner Image URL (https://...)" />
+        <input type="text" id="sLink" class="pill-input" placeholder="Button Link (e.g. #productsSection)" />
+      </div>
+
+      <button type="submit" class="primary-pill-btn admin-save-btn">Save Banner Changes</button>
+      <p id="bannerStatus" class="status-msg"></p>
+    </form>
+
+    <!-- Add New Clothing Product Form (Up to 5 Images) -->
+    <form id="productAdminForm" class="admin-card">
+      <h2>Add Clothing Product (Up to 5 Images)</h2>
+      <div class="admin-grid-2">
+        <input type="text" id="prodName" class="pill-input" placeholder="Product Name *" required />
+        <input type="number" id="prodPrice" class="pill-input" placeholder="Price (EGP) *" required />
+        <input type="text" id="prodSizes" class="pill-input" placeholder="Sizes (e.g. S, M, L, XL)" value="S, M, L, XL" />
+        <input type="text" id="prodColors" class="pill-input" placeholder="Colors (e.g. Black, White, Beige)" value="Black, White" />
+      </div>
+
+      <div class="field-group">
+        <input type="text" id="prodDesc" class="pill-input" placeholder="Short Fabric & Fit Description" />
+      </div>
+
+      <div class="field-group">
+        <label>Product Images (up to 5 URLs, separated by comma or new line)</label>
+        <textarea id="prodImages" class="pill-textarea" rows="3" placeholder="https://image1.jpg, https://image2.jpg, https://image3.jpg" required></textarea>
+      </div>
+
+      <button type="submit" class="primary-pill-btn admin-save-btn">Publish Product</button>
+      <p id="productStatus" class="status-msg"></p>
+    </form>
+  </main>
+
+  <script>
+    const TOKEN_STORAGE_KEY = 'wc_admin_token';
+    const tokenInput = document.getElementById('adminTokenInput');
+    tokenInput.value = sessionStorage.getItem(TOKEN_STORAGE_KEY) || '';
+    tokenInput.addEventListener('input', () => {
+      sessionStorage.setItem(TOKEN_STORAGE_KEY, tokenInput.value.trim());
+    });
+
+    async function loadInitialData() {
+      try {
+        const res = await fetch('/api/store-data');
+        if (!res.ok) return;
+        const data = await res.json();
+        const b = data.banners || {};
+        if (b.primary) {
+          document.getElementById('pTitle').value = b.primary.title || '';
+          document.getElementById('pDesc').value = b.primary.desc || '';
+          document.getElementById('pImg').value = b.primary.image || '';
+          document.getElementById('pBtnText').value = b.primary.btnText || '';
+          document.getElementById('pLink').value = b.primary.link || '#productsSection';
+        }
+        if (b.secondary) {
+          document.getElementById('sTitle').value = b.secondary.title || '';
+          document.getElementById('sDesc').value = b.secondary.desc || '';
+          document.getElementById('sImg').value = b.secondary.image || '';
+          document.getElementById('sBtnText').value = b.secondary.btnText || '';
+          document.getElementById('sLink').value = b.secondary.link || '#productsSection';
+        }
+      } catch (_) {}
+    }
+
+    document.getElementById('bannerAdminForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('bannerStatus');
+      const token = tokenInput.value.trim();
+      if (!token) {
+        statusEl.textContent = 'Please enter your Admin Token first.';
+        return;
+      }
+
+      const banners = {
+        primary: {
+          title: document.getElementById('pTitle').value.trim(),
+          desc: document.getElementById('pDesc').value.trim(),
+          image: document.getElementById('pImg').value.trim(),
+          btnText: document.getElementById('pBtnText').value.trim() || 'Shop Now',
+          link: document.getElementById('pLink').value.trim() || '#productsSection'
+        },
+        secondary: {
+          title: document.getElementById('sTitle').value.trim(),
+          desc: document.getElementById('sDesc').value.trim(),
+          image: document.getElementById('sImg').value.trim(),
+          btnText: document.getElementById('sBtnText').value.trim() || 'Explore Edit',
+          link: document.getElementById('sLink').value.trim() || '#productsSection'
+        }
+      };
+
+      statusEl.textContent = 'Saving...';
+      const res = await fetch('/api/store-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, action: 'update_banners', banners })
+      });
+      const data = await res.json();
+      statusEl.textContent = res.ok ? 'Banner updated successfully!' : (data.error || 'Failed to save.');
+    };
+
+    document.getElementById('productAdminForm').onsubmit = async (e) => {
+      e.preventDefault();
+      const statusEl = document.getElementById('productStatus');
+      const token = tokenInput.value.trim();
+      if (!token) {
+        statusEl.textContent = 'Please enter your Admin Token first.';
+        return;
+      }
+
+      const rawImgs = document.getElementById('prodImages').value
+        .split(/[\n,]+/)
+        .map(s => s.trim())
+        .filter(Boolean)
+        .slice(0, 5);
+
+      const product = {
+        id: 'wc-' + Date.now(),
+        name: document.getElementById('prodName').value.trim(),
+        price: Number(document.getElementById('prodPrice').value),
+        description: document.getElementById('prodDesc').value.trim() || 'Selected cotton garment from WARDA Clothing.',
+        images: rawImgs,
+        sizes: document.getElementById('prodSizes').value.split(',').map(s => s.trim()).filter(Boolean),
+        colors: document.getElementById('prodColors').value.split(',').map(s => s.trim()).filter(Boolean)
+      };
+
+      statusEl.textContent = 'Publishing...';
+      const res = await fetch('/api/store-data', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ token, action: 'add_product', product })
+      });
+      const data = await res.json();
+      if (res.ok) {
+        statusEl.textContent = 'Product published!';
+        e.target.reset();
+      } else {
+        statusEl.textContent = data.error || 'Failed to publish product.';
+      }
+    };
+
+    loadInitialData();
+  </script>
+</body>
+</html>
