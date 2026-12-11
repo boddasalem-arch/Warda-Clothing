@@ -356,22 +356,29 @@ function closeCheckoutModal() {
 }
 
 function setupSecretAdminTrigger() {
-  const logos = document.querySelectorAll('.brand-logo');
+  const logos = document.querySelectorAll('.brand-logo, [data-secret-admin="true"]');
   logos.forEach(logo => {
     let clicks = 0;
     let timer = null;
+    const href = logo.getAttribute('href') || 'index.html';
+
     logo.addEventListener('click', (e) => {
+      e.preventDefault();
       clicks += 1;
       clearTimeout(timer);
+
       if (clicks >= 3) {
-        e.preventDefault();
         clicks = 0;
         window.location.href = 'admin.html';
         return;
       }
+
       timer = setTimeout(() => {
         clicks = 0;
-      }, 900);
+        if (href && href !== '#' && !window.location.pathname.endsWith('/' + href)) {
+          window.location.href = href;
+        }
+      }, 650);
     });
   });
 }
