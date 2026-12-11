@@ -6,16 +6,16 @@ const STORE_CONFIG = {
 
 const DEFAULT_BANNERS = {
   primary: {
-    title: 'New Season Essentials',
-    desc: 'Minimalist silhouettes crafted for everyday comfort.',
-    image: '',
+    title: 'New Season Collection',
+    desc: 'Modern silhouettes crafted from selected fabrics — delivery across Egypt',
+    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80',
     btnText: 'Shop Now',
     link: '#productsSection'
   },
   secondary: {
-    title: 'The Monochrome Edit',
-    desc: 'Clean cuts, neutral tones, and timeless layering.',
-    image: '',
+    title: 'Everyday Essentials',
+    desc: 'Clean cuts, soft cotton blends, and effortless fits made for daily wear',
+    image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80',
     btnText: 'Explore Edit',
     link: '#productsSection'
   }
@@ -42,7 +42,7 @@ function saveCart() {
 
 function updateCartBadges() {
   const count = cart.reduce((sum, item) => sum + item.qty, 0);
-  document.querySelectorAll('#cartCountBadge').forEach(el => {
+  document.querySelectorAll('#cartCount, #cartCountBadge').forEach(el => {
     el.textContent = count;
   });
 }
@@ -52,7 +52,10 @@ async function fetchStoreData() {
     const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
     if (res.ok) {
       const data = await res.json();
-      storeState.banners = data.banners || DEFAULT_BANNERS;
+      storeState.banners = {
+        primary: { ...DEFAULT_BANNERS.primary, ...(data.banners?.primary || {}) },
+        secondary: { ...DEFAULT_BANNERS.secondary, ...(data.banners?.secondary || {}) }
+      };
       storeState.products = Array.isArray(data.products) ? data.products : [];
       return;
     }
@@ -62,50 +65,70 @@ async function fetchStoreData() {
 }
 
 function renderBanners() {
-  const primarySection = document.getElementById('primaryBanner');
-  const secondarySection = document.getElementById('secondaryBanner');
-  if (!primarySection && !secondarySection) return;
-
   const p = storeState.banners?.primary || DEFAULT_BANNERS.primary;
   const s = storeState.banners?.secondary || DEFAULT_BANNERS.secondary;
 
-  if (primarySection) {
-    primarySection.style.backgroundImage = p.image ? `url('${p.image}')` : 'none';
-    const titleEl = document.getElementById('primaryBannerTitle');
-    const descEl = document.getElementById('primaryBannerDesc');
-    const btnEl = document.getElementById('primaryBannerBtn');
-    if (titleEl) titleEl.textContent = p.title || '';
-    if (descEl) descEl.textContent = p.desc || '';
-    if (btnEl) {
-      btnEl.textContent = p.btnText || 'Shop Now';
-      btnEl.href = p.link || '#productsSection';
-    }
+  const primarySection = document.getElementById('bannerPrimary') || document.getElementById('primaryBanner');
+  const primaryImg = document.getElementById('bannerPrimaryImg');
+  const primaryTitle = document.getElementById('bannerPrimaryTitle') || document.getElementById('primaryBannerTitle');
+  const primaryDesc = document.getElementById('bannerPrimaryDesc') || document.getElementById('primaryBannerDesc');
+  const primaryBtn = document.getElementById('bannerPrimaryBtn') || document.getElementById('primaryBannerBtn');
+
+  if (primaryImg && p.image) {
+    primaryImg.src = p.image;
+    primaryImg.alt = p.title || 'Primary Banner';
+    primaryImg.style.display = 'block';
+  }
+  if (primarySection && p.image) {
+    primarySection.style.backgroundImage = `url('${p.image}')`;
+  }
+  if (primaryTitle) primaryTitle.textContent = p.title || '';
+  if (primaryDesc) primaryDesc.textContent = p.desc || '';
+  if (primaryBtn) {
+    primaryBtn.textContent = p.btnText || 'Shop Now';
+    primaryBtn.href = p.link || '#productsSection';
   }
 
-  if (secondarySection) {
-    secondarySection.style.backgroundImage = s.image ? `url('${s.image}')` : 'none';
-    const titleEl = document.getElementById('secondaryBannerTitle');
-    const descEl = document.getElementById('secondaryBannerDesc');
-    const btnEl = document.getElementById('secondaryBannerBtn');
-    if (titleEl) titleEl.textContent = s.title || '';
-    if (descEl) descEl.textContent = s.desc || '';
-    if (btnEl) {
-      btnEl.textContent = s.btnText || 'Explore Edit';
-      btnEl.href = s.link || '#productsSection';
-    }
+  const secondarySection = document.getElementById('bannerSecondary') || document.getElementById('secondaryBanner');
+  const secondaryImg = document.getElementById('bannerSecondaryImg');
+  const secondaryTitle = document.getElementById('bannerSecondaryTitle') || document.getElementById('secondaryBannerTitle');
+  const secondaryDesc = document.getElementById('bannerSecondaryDesc') || document.getElementById('secondaryBannerDesc');
+  const secondaryBtn = document.getElementById('bannerSecondaryBtn') || document.getElementById('secondaryBannerBtn');
+
+  if (secondaryImg && s.image) {
+    secondaryImg.src = s.image;
+    secondaryImg.alt = s.title || 'Secondary Banner';
+    secondaryImg.style.display = 'block';
+  }
+  if (secondarySection && s.image) {
+    secondarySection.style.backgroundImage = `url('${s.image}')`;
+  }
+  if (secondaryTitle) secondaryTitle.textContent = s.title || '';
+  if (secondaryDesc) secondaryDesc.textContent = s.desc || '';
+  if (secondaryBtn) {
+    secondaryBtn.textContent = s.btnText || 'Explore Edit';
+    secondaryBtn.href = s.link || '#productsSection';
   }
 }
 
-function renderProductsGrid() {
+function renderProductsGrid(filterQuery = '') {
   const grid = document.getElementById('productsGrid');
   if (!grid) return;
 
-  if (!storeState.products.length) {
-    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#6e6e73;padding:40px 0;">No products published yet.</p>`;
+  const q = filterQuery.trim().toLowerCase();
+  const list = q
+    ? storeState.products.filter(p =>
+        (p.name || '').toLowerCase().includes(q) ||
+        (p.description || '').toLowerCase().includes(q)
+      )
+    : storeState.products;
+
+  if (!list.length) {
+    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#6e6e73;padding:40px 0;">${q ? 'No matching items found.' : 'No products published yet.'}</p>`;
     return;
   }
 
-  grid.innerHTML = storeState.products.map(product => {
+  grid.innerHTML = list.map(product => {
     const imgs = (product.images && product.images.length) ? product.images : (product.image ? [product.image] : []);
     const slidesHtml = imgs.map(src => `<img src="${src}" alt="${product.name}" loading="lazy" />`).join('');
     const dotsHtml = imgs.length > 1
@@ -246,7 +269,7 @@ function renderSingleProductPage() {
 
   document.getElementById('buyNowBtn').addEventListener('click', () => {
     addItemToCart(product, selectedSize, selectedColor);
-    openCheckoutModal();
+    openCartDrawer();
   });
 }
 
@@ -274,37 +297,48 @@ function addItemToCart(product, size, color) {
 }
 
 function renderCartItems() {
-  const listEl = document.getElementById('cartItemsContainer');
+  const listEl = document.getElementById('cartItemsList') || document.getElementById('cartItemsContainer');
   const subtotalEl = document.getElementById('cartSubtotal');
+  const totalEl = document.getElementById('cartTotal');
+  const checkoutBox = document.getElementById('checkoutSection');
+
   if (!listEl) return;
 
   if (!cart.length) {
-    listEl.innerHTML = `<p class="empty-cart-text">Your bag is currently empty.</p>`;
+    listEl.innerHTML = `<p style="color:#6e6e73;font-size:14px;">Your bag is currently empty.</p>`;
     if (subtotalEl) subtotalEl.textContent = `0 ${STORE_CONFIG.currency}`;
+    if (totalEl) totalEl.textContent = `0 ${STORE_CONFIG.currency}`;
+    checkoutBox?.classList.add('hidden');
     return;
   }
+
+  checkoutBox?.classList.remove('hidden');
 
   let subtotal = 0;
   listEl.innerHTML = cart.map((item, idx) => {
     subtotal += item.price * item.qty;
     return `
-      <div class="cart-item-row">
-        <img src="${item.image}" alt="${item.name}" />
-        <div class="cart-item-meta">
-          <h4>${item.name}</h4>
-          <p>${item.size} / ${item.color}</p>
-          <p>${item.price} ${STORE_CONFIG.currency}</p>
-          <div class="qty-controls">
-            <button type="button" onclick="changeCartQty(${idx}, -1)">-</button>
-            <span>${item.qty}</span>
-            <button type="button" onclick="changeCartQty(${idx}, 1)">+</button>
+      <div class="cart-item">
+        <div style="display:flex;align-items:center;gap:10px;">
+          ${item.image ? `<img src="${item.image}" alt="${item.name}" style="width:46px;height:58px;object-fit:cover;border-radius:8px;" />` : ''}
+          <div>
+            <strong>${item.name}</strong>
+            <div style="font-size:12px;color:#6e6e73;">${item.size} / ${item.color}</div>
+            <div style="font-size:13px;font-weight:600;">${item.price} ${STORE_CONFIG.currency}</div>
           </div>
+        </div>
+        <div style="display:flex;align-items:center;gap:6px;">
+          <button type="button" class="back-link" style="padding:2px 9px;" onclick="changeCartQty(${idx}, -1)">-</button>
+          <span>${item.qty}</span>
+          <button type="button" class="back-link" style="padding:2px 9px;" onclick="changeCartQty(${idx}, 1)">+</button>
         </div>
       </div>
     `;
   }).join('');
 
+  const total = subtotal + STORE_CONFIG.shippingFee;
   if (subtotalEl) subtotalEl.textContent = `${subtotal} ${STORE_CONFIG.currency}`;
+  if (totalEl) totalEl.textContent = `${total} ${STORE_CONFIG.currency}`;
 }
 
 window.changeCartQty = function(idx, delta) {
@@ -328,35 +362,8 @@ function closeCartDrawer() {
   document.getElementById('drawerBackdrop')?.classList.add('hidden');
 }
 
-function openCheckoutModal() {
-  closeCartDrawer();
-  const modal = document.getElementById('checkoutModal');
-  const backdrop = document.getElementById('modalBackdrop');
-  if (!modal) return;
-
-  const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-  const total = subtotal + (subtotal > 0 ? STORE_CONFIG.shippingFee : 0);
-
-  const summaryEl = document.getElementById('checkoutSummaryLines');
-  if (summaryEl) {
-    summaryEl.innerHTML = `
-      <div>Subtotal: <strong>${subtotal} ${STORE_CONFIG.currency}</strong></div>
-      <div>Shipping: <strong>${STORE_CONFIG.shippingFee} ${STORE_CONFIG.currency}</strong></div>
-      <div>Total: <strong>${total} ${STORE_CONFIG.currency}</strong></div>
-    `;
-  }
-
-  modal.classList.remove('hidden');
-  backdrop?.classList.remove('hidden');
-}
-
-function closeCheckoutModal() {
-  document.getElementById('checkoutModal')?.classList.add('hidden');
-  document.getElementById('modalBackdrop')?.classList.add('hidden');
-}
-
 function setupSecretAdminTrigger() {
-  const logos = document.querySelectorAll('.brand-logo, [data-secret-admin="true"]');
+  const logos = document.querySelectorAll('#brandLogoTrigger, .brand-logo, [data-secret-admin="true"]');
   logos.forEach(logo => {
     let clicks = 0;
     let timer = null;
@@ -384,25 +391,15 @@ function setupSecretAdminTrigger() {
 }
 
 function setupCheckoutAndLeads() {
+  document.getElementById('searchInput')?.addEventListener('input', (e) => {
+    renderProductsGrid(e.target.value);
+  });
+
   document.getElementById('openCartBtn')?.addEventListener('click', openCartDrawer);
   document.getElementById('closeCartBtn')?.addEventListener('click', closeCartDrawer);
   document.getElementById('drawerBackdrop')?.addEventListener('click', closeCartDrawer);
-
-  document.getElementById('proceedCheckoutBtn')?.addEventListener('click', () => {
-    if (!cart.length) return;
-    openCheckoutModal();
-  });
-
-  document.getElementById('closeCheckoutBtn')?.addEventListener('click', closeCheckoutModal);
-  document.getElementById('modalBackdrop')?.addEventListener('click', closeCheckoutModal);
-
-  const billingRadios = document.querySelectorAll('input[name="billingOption"]');
-  const diffBillingFields = document.getElementById('differentBillingFields');
-  billingRadios.forEach(radio => {
-    radio.addEventListener('change', () => {
-      if (!diffBillingFields) return;
-      diffBillingFields.classList.toggle('hidden', radio.value !== 'different');
-    });
+  document.getElementById('closeModalBtn')?.addEventListener('click', () => {
+    document.getElementById('productModal')?.classList.add('hidden');
   });
 
   const phoneInput = document.getElementById('custPhone');
@@ -442,7 +439,9 @@ function setupCheckoutAndLeads() {
       const phone = document.getElementById('custPhone')?.value.trim() || '';
       const city = document.getElementById('custCity')?.value.trim() || '';
       const address = document.getElementById('custAddress')?.value.trim() || '';
-      const payment = document.querySelector('input[name="paymentMethod"]:checked')?.value || 'Cash on Delivery';
+      const payment = document.querySelector('input[name="payment"]:checked')?.value ||
+        document.querySelector('input[name="paymentMethod"]:checked')?.value ||
+        'COD';
 
       const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
       const total = subtotal + STORE_CONFIG.shippingFee;
