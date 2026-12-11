@@ -1,479 +1,133 @@
-const STORE_CONFIG = {
-  whatsappPhone: '201017166917',
-  shippingFee: 90,
-  currency: 'EGP'
-};
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>WARDA Clothing</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@600;700&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
 
-const DEFAULT_BANNERS = {
-  primary: {
-    title: 'New Season Collection',
-    desc: 'Modern silhouettes crafted from selected fabrics — delivery across Egypt',
-    image: 'https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80',
-    btnText: 'Shop Now',
-    link: '#productsSection'
-  },
-  secondary: {
-    title: 'Everyday Essentials',
-    desc: 'Clean cuts, soft cotton blends, and effortless fits made for daily wear',
-    image: 'https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80',
-    btnText: 'Explore Edit',
-    link: '#productsSection'
-  }
-};
+  <!-- Header & Logo -->
+  <header class="navbar">
+    <div class="nav-container">
+      <a href="index.html" id="brandLogoTrigger" class="brand-logo" aria-label="WARDA Clothing">
+        <span class="brand-main">WARDA</span>
+        <span class="brand-sub">CLOTHING</span>
+      </a>
 
-// مصفوفة المنتجات الافتراضية فاضية تماماً — هتعرض بس المنتجات اللي بتضيفها من الأدمن
-const DEFAULT_PRODUCTS = [];
-
-let storeState = {
-  banners: DEFAULT_BANNERS,
-  products: []
-};
-
-let cart = JSON.parse(localStorage.getItem('wc_cart') || '[]');
-let activeProduct = null;
-let selectedSize = '';
-let selectedColor = '';
-let telegramLeadSentForPhone = '';
-
-function saveCart() {
-  localStorage.setItem('wc_cart', JSON.stringify(cart));
-  updateCartBadges();
-}
-
-function updateCartBadges() {
-  const count = cart.reduce((sum, item) => sum + item.qty, 0);
-  document.querySelectorAll('#cartCount, #cartCountBadge').forEach(el => {
-    el.textContent = count;
-  });
-}
-
-async function fetchStoreData() {
-  try {
-    const res = await fetch(`/api/store-data?t=${Date.now()}`, { cache: 'no-store' });
-    if (res.ok) {
-      const data = await res.json();
-      storeState.banners = {
-        primary: { ...DEFAULT_BANNERS.primary, ...(data.banners?.primary || {}) },
-        secondary: { ...DEFAULT_BANNERS.secondary, ...(data.banners?.secondary || {}) }
-      };
-      storeState.products = Array.isArray(data.products) ? data.products : [];
-      return;
-    }
-  } catch (_) {}
-  storeState.banners = DEFAULT_BANNERS;
-  storeState.products = [...DEFAULT_PRODUCTS];
-}
-
-function renderBanners() {
-  const p = storeState.banners?.primary || DEFAULT_BANNERS.primary;
-  const s = storeState.banners?.secondary || DEFAULT_BANNERS.secondary;
-
-  const primarySection = document.getElementById('bannerPrimary') || document.getElementById('primaryBanner');
-  const primaryImg = document.getElementById('bannerPrimaryImg');
-  const primaryTitle = document.getElementById('bannerPrimaryTitle') || document.getElementById('primaryBannerTitle');
-  const primaryDesc = document.getElementById('bannerPrimaryDesc') || document.getElementById('primaryBannerDesc');
-  const primaryBtn = document.getElementById('bannerPrimaryBtn') || document.getElementById('primaryBannerBtn');
-
-  if (primaryImg && p.image) {
-    primaryImg.src = p.image;
-    primaryImg.alt = p.title || 'Primary Banner';
-    primaryImg.style.display = 'block';
-  }
-  if (primarySection && p.image) {
-    primarySection.style.backgroundImage = `url('${p.image}')`;
-  }
-  if (primaryTitle) primaryTitle.textContent = p.title || '';
-  if (primaryDesc) primaryDesc.textContent = p.desc || '';
-  if (primaryBtn) {
-    primaryBtn.textContent = p.btnText || 'Shop Now';
-    primaryBtn.href = p.link || '#productsSection';
-  }
-
-  const secondarySection = document.getElementById('bannerSecondary') || document.getElementById('secondaryBanner');
-  const secondaryImg = document.getElementById('bannerSecondaryImg');
-  const secondaryTitle = document.getElementById('bannerSecondaryTitle') || document.getElementById('secondaryBannerTitle');
-  const secondaryDesc = document.getElementById('bannerSecondaryDesc') || document.getElementById('secondaryBannerDesc');
-  const secondaryBtn = document.getElementById('bannerSecondaryBtn') || document.getElementById('secondaryBannerBtn');
-
-  if (secondaryImg && s.image) {
-    secondaryImg.src = s.image;
-    secondaryImg.alt = s.title || 'Secondary Banner';
-    secondaryImg.style.display = 'block';
-  }
-  if (secondarySection && s.image) {
-    secondarySection.style.backgroundImage = `url('${s.image}')`;
-  }
-  if (secondaryTitle) secondaryTitle.textContent = s.title || '';
-  if (secondaryDesc) secondaryDesc.textContent = s.desc || '';
-  if (secondaryBtn) {
-    secondaryBtn.textContent = s.btnText || 'Explore Edit';
-    secondaryBtn.href = s.link || '#productsSection';
-  }
-}
-
-function renderProductsGrid(filterQuery = '') {
-  const grid = document.getElementById('productsGrid');
-  if (!grid) return;
-
-  const q = filterQuery.trim().toLowerCase();
-  const list = q
-    ? storeState.products.filter(p =>
-        (p.name || '').toLowerCase().includes(q) ||
-        (p.description || '').toLowerCase().includes(q)
-      )
-    : storeState.products;
-
-  if (!list.length) {
-    grid.innerHTML = `<p style="grid-column:1/-1;text-align:center;color:#6e6e73;padding:40px 0;">${q ? 'No matching items found.' : 'No products published yet.'}</p>`;
-    return;
-  }
-
-  grid.innerHTML = list.map(product => {
-    const imgs = (product.images && product.images.length) ? product.images : (product.image ? [product.image] : []);
-    const slidesHtml = imgs.map(src => `<img src="${src}" alt="${product.name}" loading="lazy" />`).join('');
-    const dotsHtml = imgs.length > 1
-      ? `<div class="card-dots">${imgs.map((_, idx) => `<span class="card-dot ${idx === 0 ? 'active' : ''}"></span>`).join('')}</div>`
-      : '';
-
-    return `
-      <article class="product-card">
-        <div class="card-media-wrap">
-          <div class="card-slider" data-product-id="${product.id}">
-            ${slidesHtml}
-          </div>
-          ${dotsHtml}
-        </div>
-        <a href="product.html?id=${encodeURIComponent(product.id)}" class="card-info">
-          <h3 class="card-title">${product.name}</h3>
-          <p class="card-price">${product.price} ${STORE_CONFIG.currency}</p>
-        </a>
-      </article>
-    `;
-  }).join('');
-
-  grid.querySelectorAll('.card-slider').forEach(slider => {
-    slider.addEventListener('scroll', () => {
-      const width = slider.clientWidth || 1;
-      const activeIdx = Math.round(slider.scrollLeft / width);
-      const dots = slider.parentElement.querySelectorAll('.card-dot');
-      dots.forEach((dot, idx) => dot.classList.toggle('active', idx === activeIdx));
-    });
-
-    slider.addEventListener('click', () => {
-      const pid = slider.getAttribute('data-product-id');
-      window.location.href = `product.html?id=${encodeURIComponent(pid)}`;
-    });
-  });
-}
-
-function renderSingleProductPage() {
-  const container = document.getElementById('singleProductContainer');
-  if (!container) return;
-
-  const params = new URLSearchParams(window.location.search);
-  const id = params.get('id');
-  const product = storeState.products.find(p => p.id === id) || storeState.products[0];
-
-  if (!product) {
-    container.innerHTML = `<p style="text-align:center;color:#6e6e73;padding:60px 0;">Product not found.</p>`;
-    return;
-  }
-
-  activeProduct = product;
-  const imgs = (product.images && product.images.length) ? product.images : (product.image ? [product.image] : []);
-  const sizes = (product.sizes && product.sizes.length) ? product.sizes : ['S', 'M', 'L', 'XL'];
-  const colors = (product.colors && product.colors.length) ? product.colors : ['Black', 'White'];
-
-  selectedSize = sizes[0];
-  selectedColor = colors[0];
-
-  container.innerHTML = `
-    <div class="product-detail-layout">
-      <div class="product-gallery">
-        <div class="main-gallery-slider" id="detailMainSlider">
-          ${imgs.map(src => `<img src="${src}" alt="${product.name}" />`).join('')}
-        </div>
-        <div class="gallery-thumbs" id="detailThumbs">
-          ${imgs.map((src, idx) => `
-            <button type="button" class="thumb-btn ${idx === 0 ? 'active' : ''}" data-idx="${idx}">
-              <img src="${src}" alt="" />
-            </button>
-          `).join('')}
-        </div>
-      </div>
-
-      <div class="product-detail-info">
-        <h1>${product.name}</h1>
-        <p class="detail-price">${product.price} ${STORE_CONFIG.currency}</p>
-        <p class="detail-desc">${product.description || ''}</p>
-
-        <div class="option-block">
-          <label>Size</label>
-          <div class="option-pills" id="sizePills">
-            ${sizes.map((s, idx) => `<button type="button" class="option-pill ${idx === 0 ? 'active' : ''}" data-val="${s}">${s}</button>`).join('')}
-          </div>
-        </div>
-
-        <div class="option-block">
-          <label>Color</label>
-          <div class="option-pills" id="colorPills">
-            ${colors.map((c, idx) => `<button type="button" class="option-pill ${idx === 0 ? 'active' : ''}" data-val="${c}">${c}</button>`).join('')}
-          </div>
-        </div>
-
-        <div class="detail-actions">
-          <button type="button" id="addToCartBtn" class="secondary-pill-btn">Add to Bag</button>
-          <button type="button" id="buyNowBtn" class="primary-pill-btn">Buy It Now</button>
-        </div>
+      <div class="nav-actions">
+        <input type="text" id="searchInput" class="pill-input search-input" placeholder="Search pieces..." />
+        <button id="openCartBtn" class="cart-icon-btn" aria-label="Shopping Bag">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7">
+            <path d="M6 2L3 6v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6l-3-4z"></path>
+            <line x1="3" y1="6" x2="21" y2="6"></line>
+            <path d="M16 10a4 4 0 0 1-8 0"></path>
+          </svg>
+          <span id="cartCount" class="cart-badge">0</span>
+        </button>
       </div>
     </div>
-  `;
+  </header>
 
-  const mainSlider = document.getElementById('detailMainSlider');
-  const thumbs = document.querySelectorAll('#detailThumbs .thumb-btn');
-
-  thumbs.forEach(btn => {
-    btn.addEventListener('click', () => {
-      const idx = Number(btn.getAttribute('data-idx'));
-      mainSlider.scrollTo({ left: idx * mainSlider.clientWidth, behavior: 'smooth' });
-      thumbs.forEach(t => t.classList.remove('active'));
-      btn.classList.add('active');
-    });
-  });
-
-  mainSlider.addEventListener('scroll', () => {
-    const idx = Math.round(mainSlider.scrollLeft / (mainSlider.clientWidth || 1));
-    thumbs.forEach((t, i) => t.classList.toggle('active', i === idx));
-  });
-
-  document.querySelectorAll('#sizePills .option-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      selectedSize = btn.getAttribute('data-val');
-      document.querySelectorAll('#sizePills .option-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    });
-  });
-
-  document.querySelectorAll('#colorPills .option-pill').forEach(btn => {
-    btn.addEventListener('click', () => {
-      selectedColor = btn.getAttribute('data-val');
-      document.querySelectorAll('#colorPills .option-pill').forEach(b => b.classList.remove('active'));
-      btn.classList.add('active');
-    });
-  });
-
-  document.getElementById('addToCartBtn').addEventListener('click', () => {
-    addItemToCart(product, selectedSize, selectedColor);
-    openCartDrawer();
-  });
-
-  document.getElementById('buyNowBtn').addEventListener('click', () => {
-    addItemToCart(product, selectedSize, selectedColor);
-    openCartDrawer();
-  });
-}
-
-function addItemToCart(product, size, color) {
-  const key = `${product.id}_${size}_${color}`;
-  const existing = cart.find(item => item.key === key);
-  const thumb = (product.images && product.images[0]) || product.image || '';
-
-  if (existing) {
-    existing.qty += 1;
-  } else {
-    cart.push({
-      key,
-      id: product.id,
-      name: product.name,
-      price: Number(product.price),
-      size,
-      color,
-      image: thumb,
-      qty: 1
-    });
-  }
-  saveCart();
-  renderCartItems();
-}
-
-function renderCartItems() {
-  const listEl = document.getElementById('cartItemsList') || document.getElementById('cartItemsContainer');
-  const subtotalEl = document.getElementById('cartSubtotal');
-  const totalEl = document.getElementById('cartTotal');
-  const checkoutBox = document.getElementById('checkoutSection');
-
-  if (!listEl) return;
-
-  if (!cart.length) {
-    listEl.innerHTML = `<p style="color:#6e6e73;font-size:14px;">Your bag is currently empty.</p>`;
-    if (subtotalEl) subtotalEl.textContent = `0 ${STORE_CONFIG.currency}`;
-    if (totalEl) totalEl.textContent = `0 ${STORE_CONFIG.currency}`;
-    checkoutBox?.classList.add('hidden');
-    return;
-  }
-
-  checkoutBox?.classList.remove('hidden');
-
-  let subtotal = 0;
-  listEl.innerHTML = cart.map((item, idx) => {
-    subtotal += item.price * item.qty;
-    return `
-      <div class="cart-item">
-        <div style="display:flex;align-items:center;gap:10px;">
-          ${item.image ? `<img src="${item.image}" alt="${item.name}" style="width:46px;height:58px;object-fit:cover;border-radius:8px;" />` : ''}
-          <div>
-            <strong>${item.name}</strong>
-            <div style="font-size:12px;color:#6e6e73;">${item.size} / ${item.color}</div>
-            <div style="font-size:13px;font-weight:600;">${item.price} ${STORE_CONFIG.currency}</div>
-          </div>
-        </div>
-        <div style="display:flex;align-items:center;gap:6px;">
-          <button type="button" class="back-link" style="padding:2px 9px;" onclick="changeCartQty(${idx}, -1)">-</button>
-          <span>${item.qty}</span>
-          <button type="button" class="back-link" style="padding:2px 9px;" onclick="changeCartQty(${idx}, 1)">+</button>
-        </div>
+  <!-- Primary Editorial Banner -->
+  <section class="editorial-banner" id="bannerPrimary">
+    <img id="bannerPrimaryImg" src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80" alt="New Season Collection" />
+    <div class="banner-overlay">
+      <div class="banner-content">
+        <h1 id="bannerPrimaryTitle">New Season Collection</h1>
+        <p id="bannerPrimaryDesc">Modern silhouettes crafted from selected fabrics — delivery across Egypt</p>
+        <a id="bannerPrimaryBtn" href="#productsSection" class="banner-cta">Shop Now</a>
       </div>
-    `;
-  }).join('');
+    </div>
+  </section>
 
-  const total = subtotal + STORE_CONFIG.shippingFee;
-  if (subtotalEl) subtotalEl.textContent = `${subtotal} ${STORE_CONFIG.currency}`;
-  if (totalEl) totalEl.textContent = `${total} ${STORE_CONFIG.currency}`;
-}
+  <!-- Products Grid -->
+  <main class="container" id="productsSection">
+    <div id="productsGrid" class="products-grid"></div>
+  </main>
 
-window.changeCartQty = function(idx, delta) {
-  if (!cart[idx]) return;
-  cart[idx].qty += delta;
-  if (cart[idx].qty <= 0) {
-    cart.splice(idx, 1);
-  }
-  saveCart();
-  renderCartItems();
-};
+  <!-- Secondary Editorial Banner (Identical Size & Style) -->
+  <section class="editorial-banner editorial-banner-secondary" id="bannerSecondary">
+    <img id="bannerSecondaryImg" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80" alt="Everyday Essentials" />
+    <div class="banner-overlay">
+      <div class="banner-content">
+        <h2 id="bannerSecondaryTitle">Everyday Essentials</h2>
+        <p id="bannerSecondaryDesc">Clean cuts, soft cotton blends, and effortless fits made for daily wear</p>
+        <a id="bannerSecondaryBtn" href="#productsSection" class="banner-cta">Explore Edit</a>
+      </div>
+    </div>
+  </section>
 
-function openCartDrawer() {
-  renderCartItems();
-  document.getElementById('cartDrawer')?.classList.remove('hidden');
-  document.getElementById('drawerBackdrop')?.classList.remove('hidden');
-}
+  <!-- Quick Size/Color Modal -->
+  <div id="productModal" class="modal hidden">
+    <div class="modal-card">
+      <button id="closeModalBtn" class="close-btn">&times;</button>
+      <img id="modalImg" src="" alt="" class="modal-img" />
+      <div class="modal-body">
+        <h3 id="modalTitle"></h3>
+        <p id="modalPrice" class="modal-price"></p>
 
-function closeCartDrawer() {
-  document.getElementById('cartDrawer')?.classList.add('hidden');
-  document.getElementById('drawerBackdrop')?.classList.add('hidden');
-}
+        <div class="option-group">
+          <label>Size:</label>
+          <div id="sizeOptions" class="pills-row"></div>
+        </div>
 
-function setupSecretAdminTrigger() {
-  const logos = document.querySelectorAll('#brandLogoTrigger, .brand-logo, [data-secret-admin="true"]');
-  logos.forEach(logo => {
-    let clicks = 0;
-    let timer = null;
-    const href = logo.getAttribute('href') || 'index.html';
+        <div class="option-group">
+          <label>Color:</label>
+          <div id="colorOptions" class="pills-row"></div>
+        </div>
 
-    logo.addEventListener('click', (e) => {
-      e.preventDefault();
-      clicks += 1;
-      clearTimeout(timer);
+        <button id="confirmAddBtn" class="primary-pill-btn">Add to Bag</button>
+      </div>
+    </div>
+  </div>
 
-      if (clicks >= 3) {
-        clicks = 0;
-        window.location.href = 'admin.html';
-        return;
-      }
+  <!-- Cart Drawer + Checkout -->
+  <div id="cartDrawer" class="drawer hidden">
+    <div class="drawer-content">
+      <div class="drawer-header">
+        <h3>Shopping Bag</h3>
+        <button id="closeCartBtn" class="close-btn">&times;</button>
+      </div>
 
-      timer = setTimeout(() => {
-        clicks = 0;
-        if (href && href !== '#' && !window.location.pathname.endsWith('/' + href)) {
-          window.location.href = href;
-        }
-      }, 650);
-    });
-  });
-}
+      <div id="cartItemsList" class="cart-items"></div>
 
-function setupCheckoutAndLeads() {
-  document.getElementById('searchInput')?.addEventListener('input', (e) => {
-    renderProductsGrid(e.target.value);
-  });
+      <div id="checkoutSection" class="checkout-box hidden">
+        <div class="total-row">
+          <span>Total:</span>
+          <strong id="cartTotal">0 EGP</strong>
+        </div>
 
-  document.getElementById('openCartBtn')?.addEventListener('click', openCartDrawer);
-  document.getElementById('closeCartBtn')?.addEventListener('click', closeCartDrawer);
-  document.getElementById('drawerBackdrop')?.addEventListener('click', closeCartDrawer);
-  document.getElementById('closeModalBtn')?.addEventListener('click', () => {
-    document.getElementById('productModal')?.classList.add('hidden');
-  });
+        <form id="checkoutForm" class="checkout-form">
+          <input type="tel" id="custPhone" class="pill-input" placeholder="Phone Number (WhatsApp) *" required />
+          <input type="text" id="custName" class="pill-input" placeholder="Full Name *" required />
+          <input type="text" id="custCity" class="pill-input" placeholder="City / Governorate *" required />
+          <input type="text" id="custAddress" class="pill-input" placeholder="Full Address *" required />
 
-  const phoneInput = document.getElementById('custPhone');
-  if (phoneInput) {
-    phoneInput.addEventListener('input', async () => {
-      const digits = phoneInput.value.replace(/\D/g, '');
-      if (digits.length === 11 && telegramLeadSentForPhone !== digits) {
-        telegramLeadSentForPhone = digits;
-        const name = document.getElementById('custName')?.value.trim() || 'Unknown';
-        const address = document.getElementById('custAddress')?.value.trim() || '';
-        const city = document.getElementById('custCity')?.value.trim() || '';
-        try {
-          await fetch('/api/telegram-lead', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              type: 'abandoned_lead',
-              name,
-              phone: digits,
-              address,
-              city,
-              items: cart
-            })
-          });
-        } catch (_) {}
-      }
-    });
-  }
+          <div class="payment-methods">
+            <label class="radio-pill">
+              <input type="radio" name="payment" value="COD" checked />
+              <span>Cash on Delivery (COD)</span>
+            </label>
+            <label class="radio-pill">
+              <input type="radio" name="payment" value="PAYMOB" />
+              <span>Card / Mobile Wallet (Paymob)</span>
+            </label>
+          </div>
 
-  const checkoutForm = document.getElementById('checkoutForm');
-  if (checkoutForm) {
-    checkoutForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      if (!cart.length) return;
+          <button type="submit" class="primary-pill-btn buy-now-btn">Confirm Order</button>
+        </form>
+      </div>
+    </div>
+  </div>
 
-      const name = document.getElementById('custName')?.value.trim() || '';
-      const phone = document.getElementById('custPhone')?.value.trim() || '';
-      const city = document.getElementById('custCity')?.value.trim() || '';
-      const address = document.getElementById('custAddress')?.value.trim() || '';
-      const payment = document.querySelector('input[name="payment"]:checked')?.value ||
-        document.querySelector('input[name="paymentMethod"]:checked')?.value ||
-        'COD';
+  <footer class="footer">
+    <p>© 2026 WARDA Clothing — All rights reserved.</p>
+  </footer>
 
-      const subtotal = cart.reduce((sum, item) => sum + item.price * item.qty, 0);
-      const total = subtotal + STORE_CONFIG.shippingFee;
-
-      const itemsLines = cart
-        .map(item => `- ${item.name} (${item.size} / ${item.color}) x${item.qty} = ${item.price * item.qty} ${STORE_CONFIG.currency}`)
-        .join('\n');
-
-      const message =
-        `New Order — WARDA Clothing\n` +
-        `Name: ${name}\n` +
-        `Phone: ${phone}\n` +
-        `City: ${city}\n` +
-        `Address: ${address}\n` +
-        `Payment: ${payment}\n\n` +
-        `Items:\n${itemsLines}\n\n` +
-        `Subtotal: ${subtotal} ${STORE_CONFIG.currency}\n` +
-        `Shipping: ${STORE_CONFIG.shippingFee} ${STORE_CONFIG.currency}\n` +
-        `Total: ${total} ${STORE_CONFIG.currency}`;
-
-      const waUrl = `https://wa.me/${STORE_CONFIG.whatsappPhone}?text=${encodeURIComponent(message)}`;
-      window.open(waUrl, '_blank');
-    });
-  }
-}
-
-document.addEventListener('DOMContentLoaded', async () => {
-  updateCartBadges();
-  setupSecretAdminTrigger();
-  setupCheckoutAndLeads();
-  await fetchStoreData();
-  renderBanners();
-  renderProductsGrid();
-  renderSingleProductPage();
-});
+  <script src="app.js"></script>
+</body>
+</html>
