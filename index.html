@@ -32,14 +32,19 @@
     </div>
   </header>
 
-  <!-- Primary Editorial Banner -->
-  <section class="editorial-banner" id="bannerPrimary">
+  <!-- Full-Screen Editorial Hero Banner -->
+  <section class="hero-showcase" id="bannerPrimary">
     <img id="bannerPrimaryImg" src="https://images.unsplash.com/photo-1515886657613-9f3515b0c78f?w=1600&q=80" alt="New Season Collection" />
-    <div class="banner-overlay">
-      <div class="banner-content">
-        <h1 id="bannerPrimaryTitle">New Season Collection</h1>
-        <p id="bannerPrimaryDesc">Modern silhouettes crafted from selected fabrics — delivery across Egypt</p>
-        <a id="bannerPrimaryBtn" href="#productsSection" class="banner-cta">Shop Now</a>
+    <div class="hero-scrim"></div>
+
+    <div class="hero-center-stack">
+      <h1 id="bannerPrimaryTitle" class="hero-micro-title">New Season Collection</h1>
+      <p id="bannerPrimaryDesc" class="hero-micro-desc">Modern silhouettes crafted from selected fabrics — delivery across Egypt</p>
+      <a id="bannerPrimaryBtn" href="#productsSection" class="hero-center-cta">Shop Now</a>
+
+      <div class="hero-dash-controls" id="heroDashControls" role="tablist" aria-label="Banner switcher">
+        <button type="button" class="hero-dash-btn active" data-slide="0" aria-label="First banner"></button>
+        <button type="button" class="hero-dash-btn" data-slide="1" aria-label="Second banner"></button>
       </div>
     </div>
   </section>
@@ -49,7 +54,7 @@
     <div id="productsGrid" class="products-grid"></div>
   </main>
 
-  <!-- Secondary Editorial Banner (Identical Size & Style) -->
+  <!-- Secondary Editorial Banner -->
   <section class="editorial-banner editorial-banner-secondary" id="bannerSecondary">
     <img id="bannerSecondaryImg" src="https://images.unsplash.com/photo-1483985988355-763728e1935b?w=1600&q=80" alt="Everyday Essentials" />
     <div class="banner-overlay">
