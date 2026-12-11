@@ -10,9 +10,10 @@
 </head>
 <body>
 
+  <!-- Header & Logo -->
   <header class="navbar">
     <div class="nav-container">
-      <a href="index.html" class="brand-logo" aria-label="WARDA Clothing">
+      <a href="index.html" id="brandLogoTrigger" class="brand-logo" aria-label="WARDA Clothing">
         <span class="brand-main">WARDA</span>
         <span class="brand-sub">CLOTHING</span>
       </a>
@@ -31,26 +32,33 @@
     </div>
   </header>
 
-  <main class="container product-page-container" id="productDetailRoot"></main>
+  <!-- Dedicated Single Product View -->
+  <main class="container product-page-container">
+    <div id="singleProductContainer"></div>
+  </main>
 
-  <!-- Cart Drawer -->
+  <!-- Cart Drawer + Checkout -->
   <div id="cartDrawer" class="drawer hidden">
     <div class="drawer-content">
       <div class="drawer-header">
         <h3>Shopping Bag</h3>
         <button id="closeCartBtn" class="close-btn">&times;</button>
       </div>
+
       <div id="cartItemsList" class="cart-items"></div>
+
       <div id="checkoutSection" class="checkout-box hidden">
         <div class="total-row">
           <span>Total:</span>
           <strong id="cartTotal">0 EGP</strong>
         </div>
+
         <form id="checkoutForm" class="checkout-form">
           <input type="tel" id="custPhone" class="pill-input" placeholder="Phone Number (WhatsApp) *" required />
           <input type="text" id="custName" class="pill-input" placeholder="Full Name *" required />
           <input type="text" id="custCity" class="pill-input" placeholder="City / Governorate *" required />
           <input type="text" id="custAddress" class="pill-input" placeholder="Full Address *" required />
+
           <div class="payment-methods">
             <label class="radio-pill">
               <input type="radio" name="payment" value="COD" checked />
@@ -61,6 +69,7 @@
               <span>Card / Mobile Wallet (Paymob)</span>
             </label>
           </div>
+
           <button type="submit" class="primary-pill-btn buy-now-btn">Confirm Order</button>
         </form>
       </div>
