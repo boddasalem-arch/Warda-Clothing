@@ -38,25 +38,6 @@
         "Black",
         "White"
       ]
-    },
-    {
-      "id": "wc-1796941589698",
-      "name": "mmm",
-      "price": 200,
-      "description": "bbb",
-      "images": [
-        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1796941587098-Gemini_Generated_Image_o7gntlo7gntlo7gn-Rvbjo3z2Oq9XcD5mMsuOgnYN5IklJt.png"
-      ],
-      "sizes": [
-        "S",
-        "M",
-        "L",
-        "XL"
-      ],
-      "colors": [
-        "Black",
-        "White"
-      ]
     }
   ]
 }
