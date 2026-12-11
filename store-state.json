@@ -17,6 +17,29 @@
   },
   "products": [
     {
+      "id": "wc-1797006966492",
+      "name": "Horses Jacket",
+      "price": 1900,
+      "description": "Design: Detailed vintage horse & landscape artwork with baroque sleeve patterns Styling Tip: Pair it with a crisp white knit sweater and neutral trousers for an elevated, gallery-ready look.",
+      "images": [
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797006885303-Capture-ZtqwbMyhofRejbyhjqUc3XMiMDtavi.PNG",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797006900247-endure-horses-jacket-back-angle-uvOCDP4n1dn1AXJMIJLQmmVLPy97GD.jfif",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797006928020-endure-horses-jacket-full-back-JMtfTxHeoUGRufmLUJfwL1QOBAjZQa.jfif",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797006931683-endure-horses-jacket-back-print-close-gR1QDiQcEfFvrodSJBwiPb7k0F7QFw.jfif",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797006950077-endure-horses-jacket-front-detail-3TsUpofdg10QjGhWAXxlvFtdYiSREd.jfif"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        "Black",
+        "White"
+      ]
+    },
+    {
       "id": "wc-1796941589698",
       "name": "mmm",
       "price": 200,
