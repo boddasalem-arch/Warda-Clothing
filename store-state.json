@@ -1,5 +1,20 @@
 {
-  "banners": null,
+  "banners": {
+    "primary": {
+      "title": "The Mazarita Collection",
+      "desc": "Clean cuts, soft cotton blends, and effortless fits made for daily wear",
+      "image": "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1796968500504-Gemini_Generated_Image_htrbcohtrbcohtrb-WQjXpRDv0c88B0TYyqn7D8e2GMRdhG.jpeg",
+      "btnText": "Shop Now",
+      "link": "#productsSection"
+    },
+    "secondary": {
+      "title": "",
+      "desc": "",
+      "image": "",
+      "btnText": "Explore Edit",
+      "link": "#productsSection"
+    }
+  },
   "products": [
     {
       "id": "wc-1796941589698",
