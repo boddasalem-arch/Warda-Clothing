@@ -17,6 +17,27 @@
   },
   "products": [
     {
+      "id": "wc-1797008473199",
+      "name": "Camel Jacket",
+      "price": 1900,
+      "description": "Fabric: Heavyweight, tightly woven jacquard (tapestry-style) fabric.",
+      "images": [
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797008347953-Capture-WqX0vfJcj14r8SgKZWioVijelpQ4Bn.PNG",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797008353263-2-wcmKxrFAZlVpiqdKsD0dukBCnkRawb.PNG",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797008360591-3-Kz08WF7Wj2JcF93flLIMHSMm5NZDnv.PNG",
+        "https://kaj9pxppmxyusleu.public.blob.vercel-storage.com/warda-clothing/1797008379289-5-VuMcLdJuyywZ3dlvQPzRWqYtZVfnvH.PNG"
+      ],
+      "sizes": [
+        "S",
+        "M",
+        "L",
+        "XL"
+      ],
+      "colors": [
+        "Crimson"
+      ]
+    },
+    {
       "id": "wc-1797006966492",
       "name": "Horses Jacket",
       "price": 1900,
