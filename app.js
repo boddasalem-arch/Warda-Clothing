@@ -29,6 +29,7 @@ let storeState = {
   products: []
 };
 
+let activeHeroSlide = 0;
 let cart = JSON.parse(localStorage.getItem('wc_cart') || '[]');
 let activeProduct = null;
 let selectedSize = '';
@@ -64,41 +65,49 @@ async function fetchStoreData() {
   storeState.products = [...DEFAULT_PRODUCTS];
 }
 
+function applyHeroSlide(index) {
+  const p = storeState.banners?.primary || DEFAULT_BANNERS.primary;
+  const s = storeState.banners?.secondary || DEFAULT_BANNERS.secondary;
+  const slides = [p, s];
+  activeHeroSlide = index === 1 ? 1 : 0;
+  const current = slides[activeHeroSlide];
+
+  const heroImg = document.getElementById('bannerPrimaryImg');
+  const heroTitle = document.getElementById('bannerPrimaryTitle');
+  const heroDesc = document.getElementById('bannerPrimaryDesc');
+  const heroBtn = document.getElementById('bannerPrimaryBtn');
+
+  if (heroImg && current.image) {
+    heroImg.src = current.image;
+    heroImg.alt = current.title || 'WARDA Hero';
+  }
+  if (heroTitle) heroTitle.textContent = current.title || '';
+  if (heroDesc) heroDesc.textContent = current.desc || '';
+  if (heroBtn) {
+    heroBtn.textContent = current.btnText || 'Shop Now';
+    heroBtn.href = current.link || '#productsSection';
+  }
+
+  document.querySelectorAll('#heroDashControls .hero-dash-btn').forEach((btn, idx) => {
+    btn.classList.toggle('active', idx === activeHeroSlide);
+  });
+}
+
 function renderBanners() {
   const p = storeState.banners?.primary || DEFAULT_BANNERS.primary;
   const s = storeState.banners?.secondary || DEFAULT_BANNERS.secondary;
 
-  const primarySection = document.getElementById('bannerPrimary') || document.getElementById('primaryBanner');
-  const primaryImg = document.getElementById('bannerPrimaryImg');
-  const primaryTitle = document.getElementById('bannerPrimaryTitle') || document.getElementById('primaryBannerTitle');
-  const primaryDesc = document.getElementById('bannerPrimaryDesc') || document.getElementById('primaryBannerDesc');
-  const primaryBtn = document.getElementById('bannerPrimaryBtn') || document.getElementById('primaryBannerBtn');
+  applyHeroSlide(activeHeroSlide);
 
-  if (primaryImg && p.image) {
-    primaryImg.src = p.image;
-    primaryImg.alt = p.title || 'Primary Banner';
-    primaryImg.style.display = 'block';
-  }
-  if (primarySection && p.image) {
-    primarySection.style.backgroundImage = `url('${p.image}')`;
-  }
-  if (primaryTitle) primaryTitle.textContent = p.title || '';
-  if (primaryDesc) primaryDesc.textContent = p.desc || '';
-  if (primaryBtn) {
-    primaryBtn.textContent = p.btnText || 'Shop Now';
-    primaryBtn.href = p.link || '#productsSection';
-  }
-
-  const secondarySection = document.getElementById('bannerSecondary') || document.getElementById('secondaryBanner');
+  const secondarySection = document.getElementById('bannerSecondary');
   const secondaryImg = document.getElementById('bannerSecondaryImg');
-  const secondaryTitle = document.getElementById('bannerSecondaryTitle') || document.getElementById('secondaryBannerTitle');
-  const secondaryDesc = document.getElementById('bannerSecondaryDesc') || document.getElementById('secondaryBannerDesc');
-  const secondaryBtn = document.getElementById('bannerSecondaryBtn') || document.getElementById('secondaryBannerBtn');
+  const secondaryTitle = document.getElementById('bannerSecondaryTitle');
+  const secondaryDesc = document.getElementById('bannerSecondaryDesc');
+  const secondaryBtn = document.getElementById('bannerSecondaryBtn');
 
   if (secondaryImg && s.image) {
     secondaryImg.src = s.image;
     secondaryImg.alt = s.title || 'Secondary Banner';
-    secondaryImg.style.display = 'block';
   }
   if (secondarySection && s.image) {
     secondarySection.style.backgroundImage = `url('${s.image}')`;
@@ -109,6 +118,15 @@ function renderBanners() {
     secondaryBtn.textContent = s.btnText || 'Explore Edit';
     secondaryBtn.href = s.link || '#productsSection';
   }
+}
+
+function setupHeroDashes() {
+  document.querySelectorAll('#heroDashControls .hero-dash-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const idx = Number(btn.getAttribute('data-slide')) || 0;
+      applyHeroSlide(idx);
+    });
+  });
 }
 
 function renderProductsGrid(filterQuery = '') {
@@ -471,6 +489,7 @@ function setupCheckoutAndLeads() {
 document.addEventListener('DOMContentLoaded', async () => {
   updateCartBadges();
   setupSecretAdminTrigger();
+  setupHeroDashes();
   setupCheckoutAndLeads();
   await fetchStoreData();
   renderBanners();
